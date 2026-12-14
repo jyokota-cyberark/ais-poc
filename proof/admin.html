@@ -1,0 +1,542 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>AIS admin portal</title>
+<style>
+  :root { --bg:#0b1220; --panel:#121a2b; --panel2:#0f1626; --line:#2a3a5a; --text:#e6edf7; --mute:#9fb0c8; --ok:#34d399; --bad:#f87171; --warn:#f5a524; --real:#3b82f6; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; }
+  header { display:flex; align-items:baseline; gap:16px; padding:14px 22px; border-bottom:1px solid var(--line); }
+  header h1 { font-size:18px; margin:0; } header .sub { color:var(--mute); font-size:12.5px; } header a { margin-left:auto; color:var(--mute); font-size:12.5px; }
+  nav { display:flex; gap:2px; padding:0 22px; border-bottom:1px solid var(--line); }
+  nav button { background:none; border:0; border-bottom:2px solid transparent; color:var(--mute); padding:10px 14px; font:inherit; cursor:pointer; }
+  nav button.on { color:var(--text); border-bottom-color:var(--real); }
+  main { padding:18px 22px 60px; }
+  .bar { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:14px; }
+  .bar .live { font-size:12px; color:var(--mute); } .bar .live b { color:var(--ok); }
+  .bar .spacer { flex:1; }
+  button.act, select { background:var(--panel); color:var(--text); border:1px solid var(--line); border-radius:7px; padding:6px 11px; font:inherit; font-size:13px; cursor:pointer; }
+  button.act:hover { border-color:var(--real); } button.danger { border-color:#5b2a2a; color:#fca5a5; } button.danger:hover { border-color:var(--bad); }
+  button.mini { padding:2px 8px; font-size:12px; }
+  .cards { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:10px; margin-bottom:16px; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:10px 12px; }
+  .card .n { font-size:24px; font-weight:600; font-variant-numeric:tabular-nums; } .card .l { color:var(--mute); font-size:12px; }
+  .card.ok .n { color:var(--ok); } .card.bad .n { color:var(--bad); }
+  h2 { font-size:15px; margin:22px 0 8px; } h2 small { color:var(--mute); font-weight:400; font-size:12px; margin-left:8px; }
+  table { width:100%; border-collapse:collapse; background:var(--panel); border:1px solid var(--line); border-radius:10px; overflow:hidden; font-size:12.5px; }
+  th { text-align:left; color:var(--mute); font-weight:500; padding:7px 10px; border-bottom:1px solid var(--line); background:var(--panel2); white-space:nowrap; }
+  td { padding:6px 10px; border-bottom:1px solid #1c2740; vertical-align:top; word-break:break-word; }
+  tr:last-child td { border-bottom:0; }
+  td.mono, .mono { font-family:ui-monospace,Menlo,monospace; font-size:12px; }
+  tr.new td { animation:flash 1.6s ease-out; } @keyframes flash { from { background:#1d3a5f; } to { background:transparent; } }
+  .pill { display:inline-block; padding:1px 8px; border-radius:20px; font-size:11.5px; font-weight:600; }
+  .pill.allow { background:#0f3b2c; color:var(--ok); } .pill.deny { background:#3b1414; color:var(--bad); } .pill.warn { background:#3a2a0b; color:var(--warn); }
+  .empty { color:var(--mute); padding:14px; background:var(--panel); border:1px dashed var(--line); border-radius:10px; }
+  .down { color:var(--bad); }
+  pre { background:var(--panel2); border:1px solid var(--line); border-radius:8px; padding:10px; overflow:auto; font-size:12px; margin:0; max-height:420px; }
+  .log { height:calc(100vh - 230px); max-height:none; white-space:pre-wrap; word-break:break-all; }
+  .grid2 > div { min-width:0; }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:14px; } @media (max-width:1100px) { .grid2 { grid-template-columns:1fr; } }
+  .note { color:var(--mute); font-size:12.5px; margin:6px 0 0; }
+  .toast { position:fixed; right:18px; bottom:18px; background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:10px 14px; max-width:520px; box-shadow:0 8px 30px #0008; display:none; }
+  .toast.show { display:block; } .toast.ok { border-color:var(--ok); } .toast.bad { border-color:var(--bad); }
+  .ok-t { color:var(--ok); } .bad-t { color:var(--bad); }
+  input[type=search] { background:var(--panel); color:var(--text); border:1px solid var(--line); border-radius:7px; padding:6px 10px; font:inherit; font-size:13px; width:220px; }
+
+  /* merged proof console: the map */
+  .switch { display:inline-flex; border:1px solid var(--line); border-radius:9px; overflow:hidden; margin-left:18px; }
+  .switch button { background:var(--panel); color:var(--mute); border:0; padding:6px 14px; font:inherit; font-size:13px; cursor:pointer; }
+  .switch button.on { background:#16264a; color:var(--text); box-shadow:inset 0 -2px 0 var(--real); }
+  svg text { fill:var(--text); font:12px -apple-system,Segoe UI,sans-serif; } svg .m { fill:var(--mute); font-size:10.5px; }
+  .box { fill:#0e1626; stroke-width:2; } .box.real { stroke:var(--real); } .box.sim { stroke:#64748b; stroke-dasharray:5 4; } .box.gwbox { stroke:var(--warn); }
+  g.node { cursor:pointer; } g.node:hover .box { fill:#142443; }
+  .edge { stroke:#41557d; stroke-width:1.6; fill:none; marker-end:url(#a); } .edge.hot { stroke:var(--ok); stroke-width:3; } .edge.deny { stroke:var(--bad); stroke-width:3; }
+  .num { fill:var(--warn); font-weight:700; }
+  button.big { background:#16264a; color:var(--text); border:1px solid #2f4b86; border-radius:8px; padding:8px 11px; margin:3px 4px 3px 0; cursor:pointer; font:inherit; font-size:13px; }
+  button.big:hover { background:#1c3369; } button.big:disabled { opacity:.5; cursor:wait; }
+  .result { margin-top:10px; border:1px solid var(--line); border-radius:10px; padding:10px 12px; background:#0e1626; }
+  .result.ok { border-color:#1f6b52; } .result.bad { border-color:#8a2f2f; } .result h3 { margin:0 0 6px; font-size:14px; }
+  dl { margin:0; display:grid; grid-template-columns:200px 1fr; gap:4px 12px; } dt { color:var(--mute); } dd { margin:0; word-break:break-word; font-family:ui-monospace,Menlo,monospace; font-size:12px; }
+  .legend span { margin-right:14px; color:var(--mute); } .sw { display:inline-block; width:22px; height:0; border-top:3px solid; vertical-align:middle; margin-right:5px; }
+  tr.click { cursor:pointer; } tr.click:hover td { background:#16213a; }
+  /* the detail drawer */
+  #drawer { position:fixed; top:0; right:0; bottom:0; width:min(640px,96vw); background:var(--panel); border-left:1px solid var(--line); box-shadow:-10px 0 40px #000a; transform:translateX(105%); transition:transform .18s; overflow:auto; padding:16px 18px 40px; z-index:5; }
+  #drawer.open { transform:none; } #drawer h3 { margin:0 0 4px; font-size:16px; } #drawer .x { float:right; }
+  #drawer h4 { margin:16px 0 6px; font-size:13px; color:var(--mute); text-transform:uppercase; letter-spacing:.06em; }
+  .tokv { font-family:ui-monospace,Menlo,monospace; font-size:12px; background:var(--panel2); border:1px solid var(--line); border-radius:8px; padding:8px; word-break:break-all; white-space:pre-wrap; }
+  .hint { color:var(--mute); font-size:12px; }
+  .gwcard { border:1px solid var(--line); border-radius:12px; padding:12px 14px; background:var(--panel); } .gwcard.sel { border-color:var(--real); }
+
+  /* the live caption bar: says in plain words what just happened, on every tab */
+  #live { position:fixed; left:0; right:0; bottom:0; z-index:4; display:none; padding:12px 24px 14px; background:rgba(8,14,28,.96); border-top:3px solid var(--real); box-shadow:0 -8px 30px #0008; }
+  #live.on { display:block; } #live .t { font-size:20px; font-weight:600; line-height:1.35; } #live .s { color:var(--mute); font-size:13.5px; margin-top:3px; }
+  #live .src { display:inline-block; font-size:11.5px; font-weight:700; padding:1px 9px; border-radius:20px; margin-right:10px; vertical-align:middle; background:#3a2a0b; color:var(--warn); }
+  #live .src.Kong, #live .src.SAI-Broker { background:#0f3b2c; color:var(--ok); } #live .src.deny { background:#3b1414; color:var(--bad); }
+  #live .q { float:right; color:var(--mute); font-size:12px; } body.live main { padding-bottom:120px; } body.live #drawer { bottom:78px; }
+  button.livebtn.on { border-color:var(--ok); color:var(--ok); }
+</style>
+</head>
+<body>
+<header><h1>AIS portal</h1><div class="switch" id="gwsw"><button data-gw="kong">Kong</button><button data-gw="prisma-airs">Prisma AIRS</button></div><span class="sub">Every panel is read from the component that owns it. Click a map box or a row for its payload; values stay hidden until you click Reveal. Local dev stack.</span><button class="act livebtn" id="livebtn" title="Narrate what happens, in plain words, as it happens">Captions: off</button><a id="demolink" href="http://localhost:8801/" target="_blank">Demo page →</a></header>
+<nav id="tabs"></nav>
+<main id="main"></main>
+<div id="drawer"></div>
+<div id="live"></div>
+<div class="toast" id="toast"></div>
+<script>
+const TABS = [
+  { id: 'overview', title: 'Overview' },
+  { id: 'activity', title: 'Activity' },
+  { id: 'broker', title: 'SAI Broker' },
+  { id: 'sai', title: 'Idira SAI' },
+  { id: 'stores', title: 'Stored tokens' },
+  { id: 'tokens', title: 'Signed tokens' },
+  { id: 'gateways', title: 'Gateways' },
+  { id: 'logs', title: 'Logs' },
+];
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const time = (t) => t ? new Date(t).toLocaleTimeString() : '';
+const ago = (t) => { if (!t) return ''; const s = Math.round((Date.now() - new Date(t)) / 1000); return s < 0 ? `in ${fmt(-s)}` : `${fmt(s)} ago`; };
+const fmt = (s) => s < 60 ? `${s}s` : s < 3600 ? `${Math.round(s / 60)}m` : `${Math.round(s / 3600)}h`;
+const until = (t) => { if (!t) return '—'; const s = Math.round((new Date(t) - Date.now()) / 1000); return s <= 0 ? '<span class="bad-t">expired</span>' : `${time(t)} (in ${fmt(s)})`; };
+const short = (v, n = 28) => { v = String(v ?? ''); return v.length > n ? `${v.slice(0, n)}…` : v; };
+const api = (p) => fetch(`/admin/api/${p}`).then((r) => r.json());
+function toast(text, ok = true) { const t = document.getElementById('toast'); t.className = `toast show ${ok ? 'ok' : 'bad'}`; t.innerHTML = text; clearTimeout(t._h); t._h = setTimeout(() => (t.className = 'toast'), 5000); }
+async function act(route, body, confirmText) {
+  if (confirmText && !confirm(confirmText)) return;
+  const forgets = route === 'start-over' || route === 'activity/clear';
+  const r = await fetch(`/admin/api/${route}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body ?? {}) }).then((x) => x.json()).catch((e) => ({ ok: false, error: String(e) }));
+  if (forgets && r.ok) { actRows = []; actCur = { sai: 0, broker: 0, at: '' }; liveQ = []; liveSeen = new Set(); liveCur = { sai: 0, broker: 0 }; }
+  toast(`${r.ok ? '✔' : '✘'} ${esc(route)}<br><span class="mono">${esc(JSON.stringify(r.answer ?? r.error ?? r).slice(0, 300))}</span>`, r.ok);
+  refresh(true);
+}
+
+let tab = (location.hash.slice(1) || 'overview'), timer, paused = false;
+const INTERVAL = { overview: 3000, activity: 1500, broker: 2000, sai: 4000, stores: 4000, tokens: 0, gateways: 4000, logs: 3000 };
+function tabs() {
+  document.getElementById('tabs').innerHTML = TABS.map((t) => `<button class="${t.id === tab ? 'on' : ''}" data-t="${t.id}">${t.title}</button>`).join('');
+  document.querySelectorAll('#tabs button').forEach((b) => (b.onclick = () => { tab = b.dataset.t; location.hash = tab; tabs(); render(true); }));
+}
+function liveBar(extra = '') {
+  const every = INTERVAL[tab];
+  return `<div class="bar">${every ? `<span class="live">${paused ? 'Paused' : `<b>●</b> Live, every ${every / 1000} s`} · <span id="stamp"></span></span>
+    <button class="act mini" id="pause">${paused ? 'Resume' : 'Pause'}</button>` : ''}<button class="act mini" id="now">Refresh now</button>${extra}<span class="spacer"></span>
+    <button class="act danger" id="startover">Start over (everything)</button></div>`;
+}
+function wireBar() {
+  const p = document.getElementById('pause'); if (p) p.onclick = () => { paused = !paused; render(true); };
+  document.getElementById('now').onclick = () => refresh(true);
+  document.getElementById('startover').onclick = () => act('start-over', {}, 'Start over?\n\nThis forgets every sign-in and approval, revokes each GitHub connection at GitHub, wipes Token Storage and the Credential Store, and clears the Broker log and the Activity list.');
+}
+function schedule() { clearTimeout(timer); const every = INTERVAL[tab]; if (every && !paused) timer = setTimeout(() => refresh(false), every); }
+
+// ---- SAI Broker: a live dashboard ---------------------------------------------------------------------------------------------
+let brokerSeq = 0, brokerCalls = [], brokerFilter = 'all', brokerSearch = '', brokerStats = null, brokerUp = true;
+async function loadBroker(full) {
+  if (full) { brokerSeq = 0; brokerCalls = []; }
+  const d = await api(`broker?since=${brokerSeq}`);
+  brokerUp = d.up; brokerStats = d.stats;
+  if (d.seq < brokerSeq) { brokerCalls = []; brokerSeq = 0; return loadBroker(false); } // the log was cleared
+  const fresh = d.calls ?? [];
+  fresh.forEach((c) => (c._new = brokerSeq > 0));
+  brokerCalls = [...brokerCalls, ...fresh].slice(-1000);
+  brokerSeq = d.seq;
+}
+function brokerView() {
+  const s = brokerStats ?? {};
+  const rows = brokerCalls.filter((c) => (brokerFilter === 'all' || c.outcome === brokerFilter || c.gateway === brokerFilter || `tenant:${c.tenant}` === brokerFilter)
+    && (!brokerSearch || JSON.stringify(c).toLowerCase().includes(brokerSearch.toLowerCase()))).slice().reverse();
+  const gws = [...new Set(brokerCalls.map((c) => c.gateway))];
+  const tenants = [...new Set(brokerCalls.map((c) => c.tenant).filter(Boolean))];   // a tenant filter and column only matter with more than one
+  const many = tenants.length > 1;
+  return liveBar(`<select id="filter">${['all', 'allow', 'deny', ...gws, ...(many ? tenants.map((t) => `tenant:${t}`) : [])].map((f) => `<option ${f === brokerFilter ? 'selected' : ''} value="${esc(f)}">${f === 'all' ? 'All calls' : f === 'allow' || f === 'deny' ? `Only ${f}` : f.startsWith('tenant:') ? `Tenant: ${esc(f.slice(7))}` : `Gateway: ${esc(f)}`}</option>`).join('')}</select>
+    <input type="search" id="search" placeholder="Search person, tool, reason…" value="${esc(brokerSearch)}">
+    <button class="act mini danger" id="clearlog">Clear log</button>`) + (brokerUp ? '' : '<p class="down">The SAI Broker is not answering (https://localhost:8794).</p>') + `
+    <div class="cards">
+      <div class="card"><div class="n">${s.calls ?? 0}</div><div class="l">calls</div></div>
+      <div class="card ok"><div class="n">${s.allowed ?? 0}</div><div class="l">allowed</div></div>
+      <div class="card bad"><div class="n">${s.denied ?? 0}</div><div class="l">refused</div></div>
+      <div class="card"><div class="n">${s.policyCalls ?? 0}</div><div class="l">Idira SAI Policy asked</div></div>
+      <div class="card"><div class="n">${s.tokenModuleCalls ?? 0}</div><div class="l">Token Module asked</div></div>
+      <div class="card"><div class="n">${s.calls ? Math.round((100 * (s.allowed ?? 0)) / s.calls) : 0}%</div><div class="l">allowed share</div></div>
+    </div>
+    <h2>Decisions <small>${rows.length} shown, newest first; the Broker keeps the last 1000</small></h2>
+    ${rows.length ? `<table><tr><th>Time</th><th>Gateway</th>${many ? '<th>Tenant</th>' : ''}<th>Decision</th><th>Person</th><th>AI tool</th><th>Server / tool</th><th>Route</th><th>Reason</th><th>Decision id</th></tr>
+      ${rows.slice(0, 400).map((c) => `<tr class="click ${c._new ? 'new' : ''}" data-call="${c.seq}"><td class="mono" title="${esc(c.at)}">${time(c.at)}</td><td>${esc(c.gateway)}</td>${many ? `<td class="mono">${esc(c.tenant ?? '')}</td>` : ''}
+        <td><span class="pill ${c.outcome}">${c.outcome}</span></td><td class="mono">${esc(short(c.person, 24))}</td>
+        <td class="mono" title="${esc(c.agent)}">${esc(short((c.agent ?? '').replace(/^spiffe:\/\/[^/]+\//, ''), 34))}${c.assurance ? ` <span class="pill ${c.assurance === 'svid' ? 'allow' : 'warn'}">${esc(c.assurance)}</span>` : ''}</td>
+        <td class="mono">${esc((c.resource ?? '').replace(/^https?:\/\/[^/]+/, ''))}${c.tool ? ` / <b>${esc(c.tool)}</b>` : ''}</td><td>${esc(c.route ?? '')}</td><td>${esc(c.reason)}</td><td class="mono">${esc(c.decisionId ?? '')}</td></tr>`).join('')}</table>`
+      : '<div class="empty">No decisions yet. Run a step on the demo page, or call a tool from Claude Code.</div>'}
+    <p class="note">Tenant, person and AI tool are what Idira SAI decided; a refusal before Idira SAI was asked (an unknown gateway, an address the gateway is not registered for, a bad request) has none of them.</p>`;
+}
+function wireBroker() {
+  document.getElementById('filter').onchange = (e) => { brokerFilter = e.target.value; draw(); };
+  const s = document.getElementById('search'); s.oninput = (e) => { brokerSearch = e.target.value; draw(); s.focus(); };
+  document.querySelectorAll('[data-call]').forEach((r) => (r.onclick = () => openCall(Number(r.dataset.call))));
+  document.getElementById('clearlog').onclick = () => act('broker/clear', {}, 'Clear the SAI Broker\'s call log and counters?');
+}
+
+// ---- Idira SAI -----------------------------------------------------------------------------------------------------------------
+let saiData;
+function saiView() {
+  const d = saiData ?? {};
+  const signIns = d.signIns ?? [];
+  const manyTenants = new Set([...signIns.map((r) => r.tenant), ...(d.approvals ?? []).map((a) => a.tenant), ...(d.connections ?? []).map((c) => c.tenant)].filter(Boolean)).size > 1;   // a tenant column only matters with more than one
+  const tcol = (v) => (manyTenants ? `<td class="mono">${esc(v ?? '')}</td>` : '');
+  const thead = () => (manyTenants ? '<th>Tenant</th>' : '');
+  return liveBar(`<button class="act mini danger" id="clearappr">Clear all approvals</button><button class="act mini danger" id="saireset">Forget all sign-ins</button>`) + (d.up === false ? '<p class="down">Idira SAI is not answering (http://localhost:8792).</p>' : '') + `
+    <div class="cards">
+      <div class="card"><div class="n">${signIns.length}</div><div class="l">active sign-ins</div></div>
+      <div class="card"><div class="n">${(d.approvals ?? []).length}</div><div class="l">approvals</div></div>
+      <div class="card"><div class="n">${(d.connections ?? []).filter((c) => c.connected).length}</div><div class="l">vendor connections</div></div>
+      <div class="card ok"><div class="n">${d.stats?.allowed ?? 0}</div><div class="l">policy allowed</div></div>
+      <div class="card bad"><div class="n">${d.stats?.denied ?? 0}</div><div class="l">policy refused</div></div>
+      <div class="card"><div class="n">${d.pagesShown?.approval ?? 0} / ${d.pagesShown?.silent ?? 0}</div><div class="l">approval pages / silent sign-ins</div></div>
+    </div>
+    <h2>Sign-ins <small>an AI tool's ticket, by person, tool and server</small></h2>
+    ${signIns.length ? `<table><tr>${thead()}<th>Person</th><th>AI tool (act)</th><th>Proved by</th><th>Server</th><th>Ticket expires</th><th>Renewable until</th><th>Record</th><th></th></tr>
+      ${signIns.map((r) => `<tr class="click" data-signin="${esc(r.record)}">${tcol(r.tenant)}<td>${esc(r.person)}</td><td class="mono" title="${esc(r.agent)}">${esc(short(r.agent, 50))}</td><td><span class="pill ${r.assurance === 'svid' ? 'allow' : 'warn'}">${esc(r.assurance)}</span></td>
+        <td>${esc(r.server)}</td><td>${until(r.ticket_expires)}</td><td>${until(r.renewable_until)}</td><td class="mono">${esc(r.record)}</td>
+        <td><button class="act mini danger" data-revoke="${esc(r.record)}">Revoke</button></td></tr>`).join('')}</table>`
+      : '<div class="empty">Nobody is signed in.</div>'}
+    <div class="grid2"><div>
+      <h2>Approvals <small>asked once per person, tool and server</small></h2>
+      ${(d.approvals ?? []).length ? `<table><tr>${thead()}<th>Person (sub)</th><th>AI tool</th><th>Server</th><th>Approved</th><th></th></tr>
+        ${d.approvals.map((a) => `<tr>${tcol(a.tenant)}<td class="mono">${esc(short(a.user, 20))}</td><td class="mono">${esc(a.client)}</td><td>${esc(a.server)}</td><td>${ago(a.at)}</td>
+          <td><button class="act mini danger" data-appr="${esc(JSON.stringify({ sub: a.user, client_id: a.client, server: a.server }))}">Clear</button></td></tr>`).join('')}</table>`
+        : '<div class="empty">No approvals.</div>'}
+    </div><div>
+      <h2>Vendor connections <small>per person, AI tool and server</small></h2>
+      ${(d.connections ?? []).length ? `<table><tr>${thead()}<th>Person</th><th>AI tool</th><th>Vendor</th><th>Connected</th></tr>
+        ${d.connections.map((c) => `<tr>${tcol(c.tenant)}<td>${esc(c.person)}</td><td>${esc(c.tool ?? '')}</td><td>${esc(c.vendor)}</td><td>${c.connected ? '<span class="pill allow">yes</span>' : '<span class="pill deny">no</span>'}</td></tr>`).join('')}</table>`
+        : '<div class="empty">Nobody signed in, so nothing to look up. (Disconnect on the Stored tokens tab.)</div>'}
+    </div></div>
+    <h2>Registered gateways <small>the SAI Registry</small></h2>
+    ${(d.gateways ?? []).length ? `<table><tr><th>Name</th><th>Known by</th><th>Servers</th></tr>${d.gateways.map((g) => `<tr><td>${esc(g.name)}</td><td class="mono">certificate ${esc(g.thumbprint_prefix ?? '')}…</td><td>${esc((g.servers ?? []).map((v) => `${v.name ?? v.slug} (${v.route}${(g.tenants ?? []).length > 1 && v.tenant ? `, ${v.tenant}` : ''})`).join(', '))}</td></tr>`).join('')}</table>` : '<div class="empty">None.</div>'}
+    <h2>Refused recently <small>newest first</small></h2>
+    ${(d.refused ?? []).length ? `<table><tr><th>Time</th><th>Why</th></tr>${d.refused.map((r) => `<tr><td class="mono">${time(r.at)}</td><td>${esc(r.why)}</td></tr>`).join('')}</table>` : '<div class="empty">Nothing refused.</div>'}`;
+}
+function wireSai() {
+  document.getElementById('clearappr').onclick = () => act('sai/approvals/clear', {}, 'Clear every approval? Each person will see the approval page again.');
+  document.getElementById('saireset').onclick = () => act('sai/reset', {}, 'Forget every sign-in and approval at Idira SAI? Every AI tool\'s ticket stops working at once. (Stored tokens are not touched.)');
+  document.querySelectorAll('[data-signin]').forEach((r) => (r.onclick = (e) => { if (!e.target.closest('button')) openSignIn(r.dataset.signin); }));
+  document.querySelectorAll('[data-revoke]').forEach((b) => (b.onclick = () => act('sai/revoke', { composite: b.dataset.revoke }, 'Revoke this sign-in? The AI tool\'s ticket stops working at once.')));
+  document.querySelectorAll('[data-appr]').forEach((b) => (b.onclick = () => act('sai/approvals/clear', JSON.parse(b.dataset.appr))));
+}
+
+// ---- Stored tokens (Token Storage and the Credential Store) ----------------------------------------------------------------------
+let storeData;
+function storesView() {
+  const d = storeData ?? {};
+  const ts = d.records?.token_storage ?? { records: [], unnamed: 0 };
+  const cs = d.records?.credential_store ?? { records: [], unnamed: 0 };
+  const sum = (x) => x ? `${x.encryptedRecords ?? x.EncryptedRecords ?? 0} encrypted records, file ${x.fileBytes ?? x.FileBytes ?? 0} bytes${(x.fileChangedAt ?? x.FileChangedAt) ? `, changed ${ago(x.fileChangedAt ?? x.FileChangedAt)}` : ''}` : '';
+  const tbl = (rows, vendor) => { const issuers = vendor && new Set(rows.map((r) => r.issuer)).size > 1;   // the issuer is the tenant: shown for vendor rows only when there is more than one
+    return rows.length ? `<table><tr><th>Person</th>${vendor ? `${issuers ? '<th>Tenant (issuer)</th>' : ''}<th>AI tool</th><th>Server</th>` : '<th>Issuer</th>'}<th>Kind</th><th>Stored token (SHA-256, length)</th><th>Stored</th><th>Access token in memory</th>${vendor ? '<th></th>' : ''}</tr>
+    ${rows.map((r) => `<tr class="click" data-rec="${esc(JSON.stringify({ issuer: r.issuer, person: r.person, agent: r.agent, server: r.server, kind: r.kind, sha: r.stored_sha256, len: r.stored_length, at: r.stored_at }))}"><td class="mono">${esc(short(r.person, 26))}</td>${vendor ? `${issuers ? `<td class="mono" title="${esc(r.issuer)}">${esc(short(r.issuer, 40))}</td>` : ''}<td class="mono">${esc(r.agent)}</td><td>${esc(r.server)}</td>` : `<td class="mono">${esc(short(r.issuer, 40))}</td>`}
+      <td>${esc(r.kind)}</td><td class="mono">${esc(r.stored_sha256)}… · ${r.stored_length} chars</td><td>${ago(r.stored_at)}</td>
+      <td>${r.access_token_sha256 ? `<span class="mono">${esc(r.access_token_sha256)}…</span>, until ${until(r.access_token_expires)}` : '—'}</td>
+      ${vendor ? `<td><button class="act mini danger" data-disc="${esc(JSON.stringify({ server: r.server, issuer: r.issuer, person: r.person, agent: r.agent }))}">Disconnect</button></td>` : ''}</tr>`).join('')}</table>` : '<div class="empty">Empty.</div>'; };
+  return liveBar(`<button class="act mini danger" id="wipev">Wipe Credential Store</button><button class="act mini danger" id="wipet">Wipe Token Storage</button>`) + (d.up === false ? `<p class="down">Token Module: ${esc(d.error ?? 'not answering')}</p>` : '') + `
+    <h2>Credential Store <small>vendor (GitHub) tokens, per person, AI tool and server · ${esc(sum(d.summary?.credential_store?.summary))}</small></h2>
+    ${tbl(cs.records, true)}
+    ${cs.unnamed ? `<p class="note">${cs.unnamed} more encrypted record(s) from before the Token Module last started: the file names them only by a hash, so they cannot be listed by person.</p>` : ''}
+    <h2>Token Storage <small>Idira Identity's IdP refresh tokens, per person · ${esc(sum(d.summary?.token_storage?.summary))}</small></h2>
+    ${tbl(ts.records, false)}
+    ${ts.unnamed ? `<p class="note">${ts.unnamed} more encrypted record(s) from before the Token Module last started.</p>` : ''}
+    <p class="note">Click a row to open it; Reveal asks the Token Module for the actual values (this is a local dev stack). Disconnect revokes the grant at GitHub, then forgets it.</p>`;
+}
+function wireStores() {
+  document.querySelectorAll('[data-rec]').forEach((r) => (r.onclick = (e) => { if (!e.target.closest('button')) openStored(JSON.parse(r.dataset.rec)); }));
+  document.getElementById('wipev').onclick = () => act('vendor/wipe', {}, 'Wipe the Credential Store? Every GitHub connection is forgotten (NOT revoked at GitHub: use Disconnect or Start over for that).');
+  document.getElementById('wipet').onclick = () => act('token-storage/wipe', {}, 'Wipe Token Storage? Every IdP refresh token is forgotten; people sign in again.');
+  document.querySelectorAll('[data-disc]').forEach((b) => (b.onclick = () => act('vendor/disconnect', JSON.parse(b.dataset.disc), 'Disconnect this AI tool from GitHub for this person? The grant is revoked at GitHub.')));
+}
+
+// ---- Signed tokens: the short-lived statements, decoded ------------------------------------------------------------------------
+let tokenData;
+function tokensView() {
+  const d = tokenData ?? {};
+  const one = (name, t) => t?.none ? `<h2>${name}</h2><div class="empty">${esc(t.none)}</div>` : !t ? '' : `
+    <h2>${name} <small>the newest sign-in: ${esc(t.record?.person)} · ${esc(short(t.record?.agent, 60))} · ${esc(t.record?.assurance)}</small></h2>
+    <div class="grid2"><div><h2 style="margin-top:0">The composite <small>signed by Idira Identity</small></h2>
+      <p class="note">${t.composite?.verified ? `Checked just now against ${esc(t.composite.verified.against)}: signature ${t.composite.verified.signature_ok ? '<span class="ok-t">✔ valid</span>' : '<span class="bad-t">✘ not valid</span>'} · issuer ${t.composite.verified.issuer_ok ? '✔' : '✘'} · unexpired ${t.composite.verified.unexpired ? '✔' : '✘'}` : ''}</p>
+      <pre>${esc(JSON.stringify({ header: t.composite?.header, claims: t.composite?.claims }, null, 2))}</pre></div>
+    <div><h2 style="margin-top:0">Idira SAI's statement about the AI tool</h2><p class="note">${esc(t.statement?.signed_with ?? '')}</p>
+      <pre>${esc(JSON.stringify(t.statement ? { header: t.statement.header, claims: t.statement.claims } : 'none yet', null, 2))}</pre></div></div>`;
+  return liveBar() + one('GitHub', d.github) + one('Fake Wiki', d['fake-wiki']) + '<p class="note">These are short-lived (minutes) and never sent to a gateway or the AI tool. The AI tool holds only an opaque ticket (ais-at-…): click a sign-in on the Idira SAI tab to see it.</p>';
+}
+
+// ---- Logs ----------------------------------------------------------------------------------------------------------------------
+let logService = 'broker', logData, logFollow = true;
+function logsView() {
+  const d = logData ?? {};
+  return liveBar(`<select id="svc">${Object.entries(d.services ?? { broker: 'SAI Broker' }).map(([k, v]) => `<option value="${k}" ${k === logService ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select>
+    <label class="live"><input type="checkbox" id="follow" ${logFollow ? 'checked' : ''}> follow the end</label>`) + `
+    <p class="note">${esc(d.file ?? '')} ${d.exists === false ? '— not there (that service is not running in this stack)' : `· ${d.size ?? 0} bytes · changed ${ago(d.changed)}`} · the last 300 lines, with anything token-shaped hidden.</p>
+    <pre class="log" id="logpre">${esc((d.lines ?? []).join('\n'))}</pre>`;
+}
+function wireLogs() {
+  document.getElementById('svc').onchange = (e) => { logService = e.target.value; refresh(true); };
+  document.getElementById('follow').onchange = (e) => { logFollow = e.target.checked; };
+  const pre = document.getElementById('logpre'); if (pre && logFollow) pre.scrollTop = pre.scrollHeight;
+}
+
+
+// ---- the gateway switch (applies to the Overview buttons and the Gateways tab; the demo page opens on the same one) --------------
+let gwSel = new URLSearchParams(location.search).get('gateway') || localStorage.getItem('ais-gw') || 'kong';
+function gwSwitch() {
+  document.querySelectorAll('#gwsw button').forEach((b) => { b.classList.toggle('on', b.dataset.gw === gwSel); b.onclick = () => { gwSel = b.dataset.gw; localStorage.setItem('ais-gw', gwSel); gwSwitch(); draw(); }; });
+  document.getElementById('demolink').href = `http://localhost:8801/?gateway=${gwSel}`;
+}
+
+// ---- the detail drawer ----------------------------------------------------------------------------------------------------------
+const drawerOpen = () => document.getElementById('drawer').classList.contains('open');
+function openDrawer(html) { const d = document.getElementById('drawer'); d.innerHTML = `<button class="act mini x" id="dx">Close ✕</button>${html}`; d.classList.add('open'); document.getElementById('dx').onclick = closeDrawer; }
+function closeDrawer() { document.getElementById('drawer').classList.remove('open'); }
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeDrawer(); });
+const jsonBox = (o) => `<pre>${esc(JSON.stringify(o, null, 2))}</pre>`;
+const b64 = (x) => JSON.parse(decodeURIComponent(escape(atob(x.replace(/-/g, '+').replace(/_/g, '/')))));
+function decodeJwt(t) { try { const [h, c] = String(t).split('.'); return { header: b64(h), claims: b64(c) }; } catch { return null; } }
+const kindOf = (t) => /^ghu_/.test(t) ? 'GitHub user access token' : /^ghr_/.test(t) ? 'GitHub refresh token' : /^ais-at-/.test(t) ? 'AIS opaque access token (the AI tool holds this)' : /^ais-rt-/.test(t) ? 'AIS opaque refresh token' : decodeJwt(t) ? 'JWT' : /^at:/.test(t) ? 'a vendor access token stored in place of a refresh token (an OAuth App has none)' : 'opaque token';
+const tokenBlock = (label, t, extra = '') => `<h4>${esc(label)}</h4><p class="hint">${esc(kindOf(t))} · ${String(t).length} characters ${extra}</p><div class="tokv">${esc(t)}</div>${decodeJwt(t) ? `<p class="hint">decoded (header and claims; the signature stays in the box above)</p>${jsonBox(decodeJwt(t))}` : ''}`;
+const facts = (o) => `<dl>${Object.entries(o).filter(([, v]) => v !== undefined && v !== null && v !== '').map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(typeof v === 'object' ? JSON.stringify(v) : v)}</dd>`).join('')}</dl>`;
+
+function openCall(seq) {
+  const c = brokerCalls.find((x) => x.seq === seq); if (!c) return;
+  openDrawer(`<h3>${c.outcome === 'allow' ? '✔ allowed' : '✘ refused'} · ${esc(c.gateway)}</h3><p class="hint">${esc(c.at)} · what the SAI Broker recorded for this one call</p>${facts({ tenant: c.tenant, person: c.person, 'AI tool': c.agent, assurance: c.assurance, server: c.server ?? c.resource, tool: c.tool, route: c.route, reason: c.reason, 'decision id': c.decisionId, 'took (ms)': c.ms })}
+    <h4>Everything the Broker recorded</h4>${jsonBox(c)}
+    <p class="hint">The Broker keeps no token. The person's sign-in and the stored tokens behind this call are on the other tabs.</p>
+    <button class="act" onclick="closeDrawer(); location.hash='sai'">Idira SAI: sign-ins →</button> <button class="act" onclick="closeDrawer(); location.hash='stores'">Stored tokens →</button>`);
+}
+async function openSignIn(id) {
+  const r = (saiData?.signIns ?? []).find((x) => x.record === id); if (!r) return;
+  openDrawer(`<h3>Sign-in: ${esc(r.person)} → ${esc(r.server)}</h3><p class="hint">Idira SAI's record of what it gave the AI tool</p>${facts({ 'AI tool': r.agent, 'proved by': r.assurance, ticket_expires: r.ticket_expires, renewable_until: r.renewable_until, record: r.record })}
+    <h4>What the AI tool holds</h4><p class="hint">An opaque ticket, not a JWT. Idira SAI keeps only its hash for lookups; it holds the value in memory while the sign-in lives, for this view.</p>
+    <button class="act" id="rev">Reveal the ticket and the composite behind it</button><div id="revout"></div>`);
+  document.getElementById('rev').onclick = async () => {
+    sayNow('Idira SAI', 'This is all the AI tool holds: an opaque ticket', 'It is not a JWT and not a GitHub token. Below it is the signed token Idira SAI keeps, which names the person and the AI tool.');
+    const d = await api(`reveal?what=ticket&composite=${encodeURIComponent(id)}`);
+    document.getElementById('revout').innerHTML = d.error ? `<p class="bad-t">${esc(d.error)}</p>` : tokenBlock('Access token (ais-at-…)', d.access_token, `· expires ${esc(d.access_expires)}`) + tokenBlock('Refresh token (ais-rt-…)', d.refresh_token, `· expires ${esc(d.refresh_expires)}`) +
+      (d.composite ? `<h4>The composite behind it (signed by Idira Identity; only Idira SAI holds it)</h4>${jsonBox({ header: d.composite.header, claims: d.composite.claims })}${tokenBlock('Composite JWT', d.composite.jwt)}` : '');
+  };
+}
+async function openStored(r) {
+  const vendor = !!r.server;
+  openDrawer(`<h3>${vendor ? `GitHub connection: ${esc(r.person)} · ${esc(r.agent)}` : `IdP grant: ${esc(r.person)}`}</h3><p class="hint">${vendor ? 'Credential Store' : 'Token Storage'} · held only by the Token Module, encrypted at rest</p>${facts({ issuer: r.issuer, person: r.person, 'AI tool': r.agent, server: r.server, kind: r.kind, 'stored SHA-256': `${r.sha}…`, length: r.len, stored: r.at })}
+    <button class="act" id="rev">Reveal the stored token and the cached access tokens</button><div id="revout"></div>`);
+  document.getElementById('rev').onclick = async () => {
+    sayNow('Token Module', vendor ? 'This is the real GitHub token' : 'This is the person\'s sign-in grant', 'Held only by the Token Module, encrypted at rest. The AI tool and the gateway never hold it. (Shown because this is a local dev stack.)');
+    const q = new URLSearchParams({ what: 'stored', issuer: r.issuer, person: r.person, ...(vendor ? { server: r.server, agent: r.agent } : {}) });
+    const d = await api(`reveal?${q}`);
+    document.getElementById('revout').innerHTML = d.error ? `<p class="bad-t">${esc(d.error)}</p>` : tokenBlock(vendor ? 'Stored token (what the Credential Store encrypts)' : 'Stored IdP refresh token', d.stored_token) +
+      (d.access_tokens ?? []).map((a) => tokenBlock(`Cached access token${a.server ? ` for ${a.server}` : ''}`, a.token, `· ${a.live ? 'live' : 'expired'}, until ${esc(a.expires)}`)).join('') + (d.id_token ? tokenBlock('Cached ID token', d.id_token.token, `· until ${esc(d.id_token.expires)}`) : '');
+  };
+}
+
+// ---- Overview: the map and the prove-it buttons (the old proof console) -----------------------------------------------------------
+let ovState, ovResults = [], ovActive = [], ovRefused = false, ovBusy = false, ovWho = '';
+const NODES = {
+  agent:   { x: 10,  y: 175, w: 120, h: 66, t: 'AI agent', s: 'Claude Code', k: 'sim', m: 'holds: AIS access token', go: 'sai' },
+  gateway: { x: 240, y: 175, w: 170, h: 66, t: 'Gateway', s: '', k: 'gwbox', m: 'holds: app token ≤ 5 min', go: 'gateways' },
+  broker:  { x: 520, y: 175, w: 140, h: 66, t: 'SAI Broker', s: 'the ONE call', k: 'sim', m: 'holds: nothing at rest', go: 'broker' },
+  idira:   { x: 520, y: 20,  w: 140, h: 66, t: 'Idira SAI', s: 'sign-in front, Policy', k: 'sim', m: 'composite = a record', go: 'sai' },
+  ident:   { x: 290, y: 20,  w: 150, h: 66, t: 'Idira Identity', s: 'the person, composite', k: 'sim', m: 'signs; sees no SVID', go: 'tokens' },
+  tm:      { x: 520, y: 330, w: 140, h: 66, t: 'Token Module', s: 'Token Storage (.NET)', k: 'real', m: 'IdP grants, routes', go: 'stores' },
+  jira:    { x: 710, y: 120, w: 140, h: 66, t: 'Fake Jira', s: 'Okta-token route', k: 'sim', m: 'sees: user only', go: 'logs:fake-jira' },
+  wiki:    { x: 710, y: 245, w: 140, h: 66, t: 'Fake Wiki', s: 'Idira-trusted route', k: 'sim', m: 'sees: user + agent', go: 'logs:wiki' },
+};
+const EDGES = [['M70,175 C70,120 470,120 520,75'], ['M520,53 L440,53'], ['M130,208 L240,208'], ['M410,208 L520,208'], ['M590,175 L590,86'], ['M590,241 L590,330'], ['M400,195 C540,150 640,150 710,153'], ['M400,222 C540,290 640,278 710,278']];
+const ELABEL = [[190, 100, 'start', '1 sign in (PKCE, resource, SVID)'], [134, 200, 'start', '2 MCP + AIS token'], [416, 200, 'start', '3 ONE mTLS call'], [582, 135, 'end', '4 policy + composite'], [598, 300, 'start', '5 only if allowed']];
+const OVPATHS = { signin: [0, 1], tool: [2, 3, 4, 5, 6], toolwiki: [2, 3, 4, 5, 7], write: [2, 3, 4], direct: [], forge: [3], revoke: [2, 3, 4], who: [] };
+function overviewView() {
+  const gws = ovState?.gateways ?? [];
+  const g = gws.find((x) => x.name === gwSel);
+  NODES.gateway.t = `Gateway: ${gwSel}`; NODES.gateway.s = g ? g.product.replace(' gateway', '').replace('Prisma AIRS (Portkey fork)', 'Prisma AIRS (Portkey)') : '';
+  const map = `<svg viewBox="0 0 860 430" width="100%" role="img"><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#41557d"/></marker></defs>
+    ${EDGES.map(([d], i) => `<path class="edge ${ovActive.includes(i) ? (ovRefused ? 'deny' : 'hot') : ''}" d="${d}"/>`).join('')}
+    ${Object.entries(NODES).map(([id, n]) => `<g class="node" data-go="${n.go}"><rect class="box ${n.k}" x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="10"/><text x="${n.x + n.w / 2}" y="${n.y + 22}" text-anchor="middle" font-weight="700">${esc(n.t)}</text><text x="${n.x + n.w / 2}" y="${n.y + 38}" text-anchor="middle" class="m">${esc(n.s)}</text><text x="${n.x + n.w / 2}" y="${n.y + 55}" text-anchor="middle" class="m" style="fill:#7dd3fc">${esc(n.m)}</text></g>`).join('')}
+    ${ELABEL.map(([x, y, an, t]) => `<text class="num" x="${x}" y="${y}" font-size="11" text-anchor="${an}">${esc(t)}</text>`).join('')}</svg>`;
+  const st = ovState;
+  return liveBar() + `<div class="grid2"><div>
+    <h2 style="margin-top:0">Where everything is <small>click a box to open its tab</small></h2>${map}
+    <div class="legend note"><span><i class="sw" style="border-color:var(--real)"></i>real code</span><span><i class="sw" style="border-color:#64748b;border-top-style:dashed"></i>simulated stand-in</span><span><i class="sw" style="border-color:var(--warn)"></i>the gateway under test</span><span><i class="sw" style="border-color:var(--ok)"></i>last action's path</span><span><i class="sw" style="border-color:var(--bad)"></i>refused</span></div>
+    ${st ? `<p class="note">${st.gateways.length} gateway(s) registered with AIS enabled: ${st.gateways.map((x) => `${esc(x.name)} <span class="pill ${x.up ? 'allow' : 'deny'}">${x.up ? 'up' : 'down'}</span>`).join(' · ')}</p>` : ''}
+  </div><div>
+    <h2 style="margin-top:0">Prove it <small>through <b>${esc(gwSel)}</b>: each button runs the real thing now</small></h2>
+    <div>${[['signin', 'Sign in as the AI agent'], ['tool', 'Read (Fake Jira)', { server: 'fake-jira', tool: 'whoami' }], ['tool', 'Read (Fake Wiki)', { server: 'fake-wiki', tool: 'whoami' }], ['write', 'Try a write'], ['direct', 'Use the token directly'], ['forge', 'Forge a gateway'], ['revoke', 'Revoke'], ['who', 'Who holds what?']].map(([n, l, b], i) => `<button class="big" data-do="${n}" data-b='${esc(JSON.stringify(b ?? {}))}' ${ovBusy ? 'disabled' : ''}>${i < 7 ? `${i + 1} · ` : ''}${l}</button>`).join('')}
+    <button class="big" id="story" style="border-color:#34d399" ${ovBusy ? 'disabled' : ''}>▶ Run the whole story</button></div>
+    <div id="ovres">${ovResults.join('')}</div>
+  </div></div>
+  ${ovWho ? `<h2>Who holds what</h2>${ovWho}` : ''}`;
+}
+async function ovPerform(name, body) {
+  body = { ...body, gateway: gwSel };
+  const key = name === 'tool' && body.server === 'fake-wiki' ? 'toolwiki' : name;
+  try {
+    const r = await (await fetch('/do/' + name, { method: 'POST', body: JSON.stringify(body) })).json();
+    ovActive = OVPATHS[key] ?? []; ovRefused = ['write', 'direct', 'forge'].includes(name);
+    if (r.table) ovWho = `<table><tr><th>Party</th><th>Holds (from its own record)</th><th>By design never holds</th></tr>${r.table.map((x) => `<tr><td><b>${esc(x[0])}</b></td><td>${esc(x[1])}</td><td>${esc(x[2])}</td></tr>`).join('')}</table>`;
+    ovResults.push(`<div class="result ${r.ok ? 'ok' : 'bad'}"><h3>${r.ok ? '✔' : '✖'} ${esc(r.title)}</h3>${r.facts?.length ? `<dl>${r.facts.map((f) => `<dt>${esc(f[0])}</dt><dd>${esc(f[1])}</dd>`).join('')}</dl>` : ''}</div>`);
+    return r.ok;
+  } catch (e) { ovResults.push(`<div class="result bad">The check could not run: ${esc(e)}</div>`); return false; }
+}
+function wireOverview() {
+  document.querySelectorAll('g.node').forEach((n) => (n.onclick = () => { const [t, svc] = n.dataset.go.split(':'); if (svc) logService = svc; location.hash = t; }));
+  document.querySelectorAll('button[data-do]').forEach((b) => (b.onclick = async () => { ovBusy = true; ovResults = []; draw(); await ovPerform(b.dataset.do, JSON.parse(b.dataset.b || '{}')); ovBusy = false; refresh(true); }));
+  const st = document.getElementById('story');
+  if (st) st.onclick = async () => {
+    ovBusy = true; ovResults = []; draw(); let pass = 0;
+    const STORY = [['signin', {}], ['tool', { server: 'fake-jira', tool: 'whoami' }], ['tool', { server: 'fake-wiki', tool: 'whoami' }], ['write', {}], ['direct', {}], ['forge', {}], ['revoke', {}], ['who', {}]];
+    for (const [n, b] of STORY) { if (await ovPerform(n, b)) pass++; draw(); }
+    ovResults.unshift(`<div class="result ${pass === STORY.length ? 'ok' : 'bad'}"><h3>${pass === STORY.length ? '✔' : '✖'} ${pass} of ${STORY.length} proofs held on <b>${esc(gwSel)}</b></h3></div>`);
+    ovBusy = false; refresh(true);
+  };
+}
+
+
+// ---- Activity: one timeline of what happened, newest first, refreshing itself ---------------------------------------------------------
+let actRows = [], actCur = { sai: 0, broker: 0, at: '' }, actFilter = 'all', actFollow = true;
+const SRC_CLASS = { 'Idira SAI': 'warn', 'SAI Broker': 'allow', Kong: 'allow', 'Token Module': 'warn' };
+const KIND_ICON = { signin: '🔑', approve: '✋', vendor: '🔗', composite: '🪪', policy: '⚖️', revoke: '⛔', store: '🔐', allow: '✔', deny: '✘', directory: '👤' };
+async function loadActivity(full) {
+  if (full) { actRows = []; actCur = { sai: 0, broker: 0, at: '' }; }
+  const first = actRows.length === 0;
+  const q = new URLSearchParams({ sai: actCur.sai, broker: actCur.broker });
+  const d = await api(`activity?${q}`);
+  if ((d.seq?.sai ?? 0) < actCur.sai || (d.seq?.broker ?? 0) < actCur.broker) { actRows = []; actCur = { sai: 0, broker: 0, at: '' }; return loadActivity(false); } // cleared elsewhere
+  const have = new Set(actRows.map((r) => r.id));
+  for (const r of d.rows ?? []) if (!have.has(r.id)) { r._new = !first; actRows.push(r); }
+  actRows.sort((a, b) => (a.at < b.at ? 1 : -1));
+  actRows = actRows.slice(0, 600);
+  actCur = { sai: d.seq?.sai ?? actCur.sai, broker: d.seq?.broker ?? actCur.broker, at: d.now ?? actCur.at };
+}
+function activityView() {
+  const sources = ['all', ...new Set(actRows.map((r) => r.source))];
+  const rows = actRows.filter((r) => actFilter === 'all' || r.source === actFilter);
+  return liveBar(`<select id="actsrc">${sources.map((x) => `<option value="${esc(x)}" ${x === actFilter ? 'selected' : ''}>${x === 'all' ? 'Every component' : esc(x)}</option>`).join('')}</select><button class="act mini" id="actclear" title="Hides everything listed now. Start over does this too.">Clear</button><span class="hint">${rows.length} events · newest first · click a row for its payload</span>`) + `
+    <p class="note">Sign-in, approval, connection, each decision, in one timeline, each row from the component that did it: Idira SAI, the SAI Broker, Kong, the Token Module. Run the demo or a tool and watch it fill.</p>
+    ${rows.length ? `<table><tr><th>Time</th><th>From</th><th></th><th>What happened</th></tr>${rows.slice(0, 300).map((r, i) => `<tr class="click ${r._new ? 'new' : ''}" data-act="${esc(r.id)}"><td class="mono">${time(r.at)}</td><td><span class="pill ${SRC_CLASS[r.source] ?? 'warn'}">${esc(r.source)}</span></td><td>${KIND_ICON[r.kind] ?? ''}</td><td class="${r.kind === 'deny' ? 'bad-t' : ''}">${esc(r.text)}</td></tr>`).join('')}</table>` : '<div class="empty">Nothing has happened yet. Sign in, or run a step on the demo page.</div>'}`;
+}
+function wireActivity() {
+  document.getElementById('actclear').onclick = () => act('activity/clear', {});
+  document.getElementById('actsrc').onchange = (e) => { actFilter = e.target.value; draw(); };
+  document.querySelectorAll('[data-act]').forEach((r) => (r.onclick = () => {
+    const row = actRows.find((x) => x.id === r.dataset.act); if (!row) return;
+    openDrawer(`<h3>${esc(row.text)}</h3><p class="hint">${esc(row.source)} · ${esc(row.at)}</p>${row.detail ? facts(row.detail) : ''}<h4>As recorded</h4>${jsonBox(row.detail ?? { note: 'no further detail' })}`);
+  }));
+}
+
+// ---- Gateways: what each one is, how it is configured, what it has been doing -------------------------------------------------------
+let gwData;
+function gatewaysView() {
+  const d = gwData ?? {};
+  const order = [gwSel, ...Object.keys(d).filter((k) => k !== gwSel)].filter((k) => d[k]);
+  const seen = (name) => { const cs = brokerCalls.filter((c) => c.gateway === name); return { n: cs.length, a: cs.filter((c) => c.outcome === 'allow').length, d: cs.filter((c) => c.outcome === 'deny').length }; };
+  return liveBar() + `<p class="note">Two gateways, one contract: each asks the same SAI Broker, with its own client certificate. The one selected above is first.</p>` + order.map((k) => {
+    const g = d[k]; const c = seen(k);
+    return `<div class="gwcard ${k === gwSel ? 'sel' : ''}" style="margin-bottom:16px"><h2 style="margin-top:0">${esc(g.product)} <span class="pill ${g.up ? 'allow' : 'deny'}">${g.up ? 'up' : 'down'}</span> <small>${esc(k)} · ${esc(g.adapter)}</small></h2>
+      <div class="cards"><div class="card"><div class="n">${c.n}</div><div class="l">decisions at the Broker</div></div><div class="card ok"><div class="n">${c.a}</div><div class="l">allowed</div></div><div class="card bad"><div class="n">${c.d}</div><div class="l">refused</div></div></div>
+      <p class="note">MCP address: <span class="mono">${esc(g.url)}</span> · ${esc(g.note)}</p>
+      <div class="grid2">${g.config ? `<div><h2 style="margin-top:0">Configuration <small>kong.yml, generated; client key hidden</small></h2><pre>${esc(g.config)}</pre></div>` : ''}
+      <div ${g.config ? '' : 'style="grid-column:1/-1"'}><h2 style="margin-top:0">Its own log <small>latest lines</small></h2><pre>${esc((g.log ?? []).join('\n')) || '(nothing logged)'}</pre></div></div></div>`;
+  }).join('');
+}
+
+
+// ---- Live captions: what is happening, in plain words, as it happens (for a walk-through by hand) ------------------------------------
+// One reader of /admin/api/activity, running on every tab; each new event becomes one sentence, shown long enough to read (a queue,
+// so a burst of events is told in order, not skipped). The portal's own clicks (Reveal, a tab) are narrated too.
+const NARR = {
+  // Idira SAI's events, by their step
+  signin: (e) => ['A sign-in comes in', 'Idira SAI is handling the AI tool\'s sign-in.'],
+  approve: (e) => /recorded/i.test(e.text) ? ['Approved, once', 'Idira SAI remembers this approval: this person, this AI tool, this server. It will not ask again.'] : ['Idira SAI asks the person to approve this AI tool', 'The person decides which AI tool may act for them, and for which server.'],
+  vendor: (e) => /connected/i.test(e.text) ? ['GitHub is connected', 'GitHub\'s tokens went to the Token Module, which holds them encrypted. The AI tool and the gateway never see them.'] : ['Sending the person on to GitHub, in the same sign-in', 'One browser trip: approve the GitHub App, and GitHub hands its tokens to the Token Module.'],
+  composite: (e) => /opaque token/i.test(e.text) ? ['The AI tool is given an opaque ticket', 'It looks like ais-at-… and means nothing outside Idira SAI. The signed token naming the person and the tool stays at Idira SAI.'] : /ended|forgot/i.test(e.text) ? ['A sign-in is ended', 'Every ticket pointing at it stops working at once.'] : /refused/i.test(e.text) ? ['Idira SAI refuses', e.text] : ['Idira SAI asks Idira Identity for one token naming the person and the AI tool', 'Idira Identity signs it. Only Idira SAI keeps it.'],
+  policy: (e) => /refused/i.test(e.text) ? ['Policy says no', e.text.replace(/^Idira SAI Policy refused: /, '')] : ['Policy says yes', e.text.replace(/^Idira SAI Policy /, 'Idira SAI Policy ') + '. Checked for this person and this AI tool.'],
+  revoke: (e) => ['Access taken away', 'The next call with that ticket is refused.'],
+  directory: (e) => ['The person\'s session ended at Idira Identity', 'Every record that depended on it is dropped.'],
+};
+const narrate = (r) => {
+  if (r.source === 'Idira SAI') { const f = NARR[r.kind]; const [t, sub] = f ? f(r) : [r.text, '']; return { src: 'Idira SAI', t, sub }; }
+  if (r.source === 'SAI Broker') return r.kind === 'allow'
+    ? { src: 'SAI Broker', t: 'The SAI Broker allows this call', sub: `${r.detail?.gateway ?? 'the gateway'} asked once. The Broker checked with Idira SAI, then borrowed this person's token from the Token Module for this one call.` }
+    : { src: 'SAI Broker', t: 'The SAI Broker refuses', sub: String(r.detail?.reason ?? ''), deny: true };
+  if (r.source === 'Kong') { const st = r.detail?.status; return st === 401 ? { src: 'Kong', t: 'Kong turns the tool away: sign in first', sub: 'The call carried no valid ticket. Kong points the tool at Idira SAI to sign in.', deny: true } : st === 403 ? { src: 'Kong', t: 'Kong refuses (403)', sub: 'The SAI Broker said no.', deny: true } : st === 202 ? null : { src: 'Kong', t: `Kong passes the call on (HTTP ${st})`, sub: 'Kong asked the SAI Broker first; the answer was yes.' }; }
+  if (r.source === 'Token Module') return { src: 'Token Module', t: /IdP grant/.test(r.text) ? 'The Token Module keeps the person\'s sign-in grant' : 'The Token Module stores GitHub\'s token', sub: 'Encrypted at rest. Only the Token Module holds it.' };
+  return null;
+};
+let liveOn = localStorage.getItem('ais-live') === '1', liveCur = { sai: 0, broker: 0 }, liveSeen = new Set(), liveQ = [], liveShowing = false, liveTimer;
+async function livePoll() {
+  clearTimeout(liveTimer); if (!liveOn) return;
+  try {
+    const d = await api(`activity?sai=${liveCur.sai}&broker=${liveCur.broker}`);
+    const first = liveSeen.size === 0 && liveCur.sai === 0;
+    liveCur = { sai: d.seq?.sai ?? liveCur.sai, broker: d.seq?.broker ?? liveCur.broker };
+    for (const r of d.rows ?? []) {
+      if (liveSeen.has(r.id)) continue; liveSeen.add(r.id);
+      if (first) continue;                       // what happened before captions were switched on is not narrated
+      const n = narrate(r); if (n) liveQ.push(n);
+    }
+    if (liveSeen.size > 3000) liveSeen = new Set([...liveSeen].slice(-1500));
+  } catch {}
+  liveNext(); liveTimer = setTimeout(livePoll, 1200);
+}
+function liveShow(n, ms) {
+  const el = document.getElementById('live'); el.className = 'on';
+  el.innerHTML = `${liveQ.length ? `<span class="q">+${liveQ.length} more</span>` : ''}<div class="t"><span class="src ${n.deny ? 'deny' : String(n.src).replace(/ /g, '-')}">${esc(n.src)}</span>${esc(n.t)}</div>${n.sub ? `<div class="s">${esc(n.sub)}</div>` : ''}`;
+  clearTimeout(el._h); el._h = setTimeout(() => { if (!liveQ.length) el.className = ''; }, ms + 6000);
+}
+function liveNext() {
+  if (liveShowing || !liveQ.length) return;
+  liveShowing = true; const n = liveQ.shift(); const ms = Math.max(2800, Math.min(6500, 1800 + (n.t.length + (n.sub ?? '').length) * 38));
+  liveShow(n, ms); setTimeout(() => { liveShowing = false; liveNext(); }, ms);
+}
+// The portal's own actions, told the same way.
+const sayNow = (src, t, sub) => { if (!liveOn) return; liveQ.unshift({ src, t, sub }); liveNext(); };
+function liveSwitch(on) {
+  liveOn = on; localStorage.setItem('ais-live', on ? '1' : '0'); document.body.classList.toggle('live', on);
+  const b = document.getElementById('livebtn'); b.textContent = `Captions: ${on ? 'on' : 'off'}`; b.classList.toggle('on', on);
+  if (!on) { document.getElementById('live').className = ''; liveQ = []; return; }
+  liveCur = { sai: 0, broker: 0 }; liveSeen = new Set(); sayNow('Portal', 'Captions are on', 'Each thing that happens will be told here, in order, in plain words.'); livePoll();
+}
+document.getElementById('livebtn').onclick = () => liveSwitch(!liveOn);
+document.addEventListener('keydown', (e) => { if (e.key === 'c' && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName ?? '') && !e.metaKey && !e.ctrlKey) liveSwitch(!liveOn); });
+
+// ---- drawing and refreshing ----------------------------------------------------------------------------------------------------
+const VIEWS = { overview: [overviewView, wireOverview], activity: [activityView, wireActivity], gateways: [gatewaysView, () => {}], broker: [brokerView, wireBroker], sai: [saiView, wireSai], stores: [storesView, wireStores], tokens: [tokensView, () => {}], logs: [logsView, wireLogs] };
+function draw() {
+  const [view, wire] = VIEWS[tab];
+  // Keep the search box's caret and a log's scroll position across redraws.
+  const pre = document.getElementById('logpre'); const keep = pre && !logFollow ? pre.scrollTop : null;
+  document.getElementById('main').innerHTML = view();
+  wireBar(); wire();
+  const st = document.getElementById('stamp'); if (st) st.textContent = `updated ${new Date().toLocaleTimeString()}`;
+  if (keep !== null) { const p2 = document.getElementById('logpre'); if (p2) p2.scrollTop = keep; }
+  brokerCalls.forEach((c) => (c._new = false));
+  actRows.forEach((r) => (r._new = false));
+}
+async function refresh(full) {
+  try {
+    if (tab === 'overview') ovState = await fetch('/state').then((r) => r.json());
+    if (tab === 'activity') await loadActivity(full);
+    if (tab === 'gateways') { gwData = await api('gateways'); brokerSeq = 0; brokerCalls = []; await loadBroker(true); }
+    if (tab === 'broker') await loadBroker(full);
+    if (tab === 'sai') saiData = await api('sai');
+    if (tab === 'stores') storeData = await api('stores');
+    if (tab === 'tokens') tokenData = await api('tokens');
+    if (tab === 'logs') logData = await api(`logs?service=${logService}`);
+    // Don't redraw under the person typing in the search box.
+    if (tab === 'overview' && (ovBusy || drawerOpen())) { /* do not redraw under a running story or an open drawer */ }
+    else if (!(tab === 'broker' && document.activeElement?.id === 'search' && !full)) draw();
+    else { const st = document.getElementById('stamp'); if (st) st.textContent = `updated ${new Date().toLocaleTimeString()}`; }
+  } catch (e) { toast(`✘ could not read: ${esc(e.message)}`, false); }
+  schedule();
+}
+function render(full) { draw(); refresh(full); }
+window.addEventListener('hashchange', () => { const t = location.hash.slice(1); if (VIEWS[t] && t !== tab) { tab = t; tabs(); render(true); } });
+gwSwitch(); tabs(); render(true); if (liveOn) liveSwitch(true);
+</script>
+</body>
+</html>

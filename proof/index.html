@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>AIS proof console</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { --bg:#0b1220; --panel:#121a2b; --line:#2a3a5a; --text:#e6edf7; --mute:#9fb0c8; --ok:#34d399; --bad:#f87171; --warn:#f5a524; --real:#3b82f6; --sim:#64748b; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; }
+  header { padding:14px 22px; border-bottom:1px solid var(--line); display:flex; gap:18px; align-items:baseline; flex-wrap:wrap; }
+  h1 { font-size:18px; margin:0; } .sub { color:var(--mute); }
+  main { display:grid; grid-template-columns: minmax(640px, 1.25fr) minmax(360px, 1fr); gap:16px; padding:16px 22px; }
+  section { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:14px 16px; }
+  h2 { font-size:13px; letter-spacing:.08em; text-transform:uppercase; color:var(--mute); margin:0 0 10px; }
+  .gw { display:flex; gap:10px; flex-wrap:wrap; margin-bottom:6px; }
+  .tab { border:1px solid var(--line); background:#0e1626; color:var(--text); border-radius:9px; padding:8px 12px; cursor:pointer; text-align:left; min-width:190px; }
+  .tab.on { border-color:var(--real); background:#10213f; } .tab.off { opacity:.55; cursor:default; }
+  .tab b { display:block; } .tab small { color:var(--mute); }
+  .pill { display:inline-block; font-size:11px; border-radius:999px; padding:1px 8px; margin-left:6px; border:1px solid; }
+  .pill.up { color:var(--ok); border-color:var(--ok); } .pill.no { color:var(--warn); border-color:var(--warn); } .pill.down { color:var(--bad); border-color:var(--bad); }
+  svg text { fill:var(--text); font:12px -apple-system,Segoe UI,sans-serif; } svg .m { fill:var(--mute); font-size:10.5px; }
+  .box { fill:#0e1626; stroke-width:2; } .real { stroke:var(--real); } .sim { stroke:var(--sim); stroke-dasharray:5 4; } .gwbox { stroke:var(--warn); }
+  .edge { stroke:#41557d; stroke-width:1.6; fill:none; marker-end:url(#a); } .edge.hot { stroke:var(--ok); stroke-width:3; } .edge.deny { stroke:var(--bad); stroke-width:3; }
+  .num { fill:var(--warn); font-weight:700; }
+  button.act { background:#16264a; color:var(--text); border:1px solid #2f4b86; border-radius:8px; padding:8px 11px; margin:3px 4px 3px 0; cursor:pointer; font-size:13px; }
+  button.act:hover { background:#1c3369; } button.act:disabled { opacity:.5; cursor:wait; }
+  .result { margin-top:10px; border:1px solid var(--line); border-radius:10px; padding:10px 12px; background:#0e1626; }
+  .result.ok { border-color:#1f6b52; } .result.bad { border-color:#8a2f2f; }
+  .result h3 { margin:0 0 6px; font-size:14px; } dl { margin:0; display:grid; grid-template-columns: 210px 1fr; gap:4px 12px; }
+  dt { color:var(--mute); } dd { margin:0; word-break:break-word; font-family:ui-monospace,Menlo,monospace; font-size:12.5px; }
+  table { border-collapse:collapse; width:100%; font-size:12.5px; } th,td { border-top:1px solid var(--line); padding:6px 8px; text-align:left; vertical-align:top; }
+  th { color:var(--mute); font-weight:600; border-top:0; }
+  .log { font:12px ui-monospace,Menlo,monospace; } .log div { padding:3px 0; border-top:1px solid #1b2742; } .log .a { color:var(--ok); } .log .d { color:var(--bad); }
+  .legend span { margin-right:14px; color:var(--mute); } .sw { display:inline-block; width:22px; height:0; border-top:3px solid; vertical-align:middle; margin-right:5px; }
+  .note { color:var(--mute); font-size:12.5px; } .full { grid-column: 1 / -1; }
+  code { background:#0e1626; padding:1px 5px; border-radius:5px; }
+</style></head>
+<body>
+<header><h1>AIS proof console</h1><a href="/admin" style="margin-left:auto;order:9;color:#9fb0c8;font-size:12.5px">Admin portal: Broker dashboard, stored tokens, logs →</a><span class="sub">Every fact below is read from the component that holds it, not from this page. No token value is ever shown, only short hashes.</span></header>
+<main>
+  <section>
+    <h2>Gateways that have AIS enabled <span class="note">(listed from the SAI Registry)</span></h2>
+    <div class="gw" id="gws"></div>
+    <div class="note" id="gwnote"></div>
+    <h2 style="margin-top:14px">Where everything is</h2>
+    <svg id="diagram" viewBox="0 0 860 430" width="100%" role="img" aria-label="Architecture diagram">
+      <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#41557d"/></marker></defs>
+      <g id="edges"></g><g id="nodes"></g>
+    </svg>
+    <div class="legend note"><span><i class="sw" style="border-color:var(--real)"></i>real code</span><span><i class="sw" style="border-color:var(--sim);border-top-style:dashed"></i>simulated stand-in</span><span><i class="sw" style="border-color:var(--warn)"></i>the gateway under test</span><span><i class="sw" style="border-color:var(--ok)"></i>last action's path</span><span><i class="sw" style="border-color:var(--bad)"></i>refused</span></div>
+  </section>
+
+  <section>
+    <h2>Prove it</h2>
+    <div class="note" style="margin-bottom:6px">Each button runs the real thing now. The result shows what the component that decided recorded.</div>
+    <div>
+      <button class="act" data-do="signin">1 · Sign in as the AI agent</button>
+      <button class="act" data-do="tool" data-b='{"server":"fake-jira","tool":"whoami"}'>2 · Read (Fake Jira)</button>
+      <button class="act" data-do="tool" data-b='{"server":"fake-wiki","tool":"whoami"}'>3 · Read (Fake Wiki)</button>
+      <button class="act" data-do="write">4 · Try a write</button>
+      <button class="act" data-do="direct">5 · Use the token directly</button>
+      <button class="act" data-do="forge">6 · Forge a gateway</button>
+      <button class="act" data-do="revoke">7 · Revoke</button>
+      <button class="act" data-do="who">Who holds what?</button>
+      <button class="act" id="story" style="border-color:#34d399">▶ Run the whole story</button>
+    </div>
+    <div id="result" class="result" hidden></div>
+  </section>
+
+  <section class="full">
+    <h2>Who holds what <span class="note">(click "Who holds what?" to refresh from each party's own record)</span></h2>
+    <table id="who"><tr><td class="note">Not run yet.</td></tr></table>
+  </section>
+
+  <section>
+    <h2>SAI Broker: its own record of calls</h2>
+    <div class="note" id="bstats"></div><div class="log" id="blog"></div>
+  </section>
+  <section>
+    <h2>What the MCP servers served <span class="note">(their own records)</span></h2>
+    <div class="note">Fake Jira (Okta-token route):</div><div class="log" id="jlog"></div>
+    <div class="note" style="margin-top:8px">Fake Wiki (Idira-trusted route):</div><div class="log" id="wlog"></div>
+  </section>
+</main>
+<script>
+const $ = (s) => document.querySelector(s);
+const N = {
+  agent:   { x: 10,  y: 175, w: 120, h: 66, t: 'AI agent', s: 'Claude Code', k: 'sim', m: 'holds: AIS access token' },
+  gateway: { x: 240, y: 175, w: 170, h: 66, t: 'Gateway', s: '', k: 'gw', m: 'holds: app token ≤ 5 min' },
+  broker:  { x: 520, y: 175, w: 140, h: 66, t: 'SAI Broker', s: 'the ONE call', k: 'sim', m: 'holds: nothing at rest' },
+  idira:   { x: 520, y: 20,  w: 140, h: 66, t: 'Idira SAI', s: 'sign-in front, Policy', k: 'sim', m: 'composite = a record' },
+  ident:   { x: 290, y: 20,  w: 150, h: 66, t: 'Idira Identity', s: 'the person, composite', k: 'sim', m: 'signs; sees no SVID' },
+  tm:      { x: 520, y: 330, w: 140, h: 66, t: 'Token Module', s: 'Token Storage (.NET)', k: 'real', m: 'IdP grants, routes' },
+  jira:    { x: 710, y: 120, w: 140, h: 66, t: 'Fake Jira', s: 'Okta-token route', k: 'sim', m: 'sees: user only' },
+  wiki:    { x: 710, y: 245, w: 140, h: 66, t: 'Fake Wiki', s: 'Idira-trusted route', k: 'sim', m: 'sees: user + agent' },
+};
+const E = [
+  ['agent','idira','1 sign in (PKCE, resource, SVID)', 'M70,175 C70,120 470,120 520,75'],
+  ['idira','ident','person signs in; composite', 'M520,53 L440,53'],
+  ['agent','gateway','2 MCP + AIS token',         'M130,208 L240,208'],
+  ['gateway','broker','3 ONE mTLS call',          'M410,208 L520,208'],
+  ['broker','idira','4 policy + composite',      'M590,175 L590,86'],
+  ['broker','tm','5 only if allowed',             'M590,241 L590,330'],
+  ['gateway','jira','6 call with APP token',      'M400,195 C540,150 640,150 710,153'],
+  ['gateway','wiki','6',                          'M400,222 C540,290 640,278 710,278'],
+];
+let active = [], refused = false;
+function draw() {
+  $('#edges').innerHTML = E.map(([a,b,l,d],i) => {
+    const hot = active.includes(i);
+    return `<path class="edge ${hot ? (refused ? 'deny' : 'hot') : ''}" d="${d}"/>`;
+  }).join('') + E.map(([a,b,l,d]) => { const p = d.match(/[ML]([\d.]+),([\d.]+)/); return ''; }).join('');
+  $('#nodes').innerHTML = Object.entries(N).map(([id,n]) => {
+    const cls = n.k === 'gw' ? 'gwbox' : n.k;
+    return `<g><rect class="box ${cls}" x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="10"/>
+      <text x="${n.x+n.w/2}" y="${n.y+22}" text-anchor="middle" font-weight="700">${n.t}</text>
+      <text x="${n.x+n.w/2}" y="${n.y+38}" text-anchor="middle" class="m">${n.s}</text>
+      <text x="${n.x+n.w/2}" y="${n.y+55}" text-anchor="middle" class="m" style="fill:#7dd3fc">${n.m}</text></g>`;
+  }).join('') + labels();
+}
+function labels() {
+  // [x, y, anchor]: each label sits in an empty gap, never on a box
+  const pos = [[190,100,'start'],[134,200,'start'],[416,200,'start'],[582,135,'end'],[598,300,'start']];
+  return pos.map(([x,y,an],i) => `<text class="num" x="${x}" y="${y}" font-size="11" text-anchor="${an}">${E[i][2]}</text>`).join('');
+}
+const PATHS = { signin:[0,1], tool:[2,3,4,5,6], toolwiki:[2,3,4,5,7], write:[2,3,4], direct:[], forge:[3], revoke:[2,3,4], who:[] };
+let selected = 'kong';
+function renderState(s) {
+  $('#gws').innerHTML = s.gateways.map(g => `<div class="tab ${g.name===selected?'on':''} ${g.wired?'':'off'}" data-g="${g.name}"><b>${g.product}<span class="pill ${g.up?'up':'down'}">${g.up?'up':'down'}</span></b><small>${g.servers.map(x=>x.name+' ('+x.route+')').join(', ')}<br>${g.adapter}</small></div>`).join('')
+    + s.planned.map(p => `<div class="tab off"><b>${p.product}<span class="pill no">not wired</span></b><small>${p.state}</small></div>`).join('');
+  $('#gwnote').textContent = `${s.gateways.length} gateway(s) are registered with AIS enabled; ${s.planned.length} more are known but not wired to the contract yet.`;
+  $('#bstats').textContent = s.broker.up ? `${s.broker.stats.calls} calls so far: ${s.broker.stats.allowed} allowed, ${s.broker.stats.denied} refused; the Token Module was asked ${s.broker.stats.tokenModuleCalls} times.` : 'The Broker is not answering.';
+  $('#blog').innerHTML = s.broker.recent.map(c => `<div class="${c.outcome==='allow'?'a':'d'}">${c.at.slice(11,19)} ${c.outcome.toUpperCase()} ${c.gateway} → ${c.resource.split('/').pop()}${c.tool?' / '+c.tool:''}${c.outcome==='deny'?' — '+c.reason:''}</div>`).join('') || '<div class="note">nothing yet</div>';
+  $('#jlog').innerHTML = s.jira.served.map(e => `<div>${e.at.slice(11,19)} accepted for <b>${e.account}</b> · token ${e.tokenHash} · <i>no agent in this token</i></div>`).join('') || '<div class="note">nothing yet</div>';
+  $('#wlog').innerHTML = s.wiki.served.map(e => `<div>${e.at.slice(11,19)} <b>${e.account}</b> via <b>${e.agent}</b> (${e.assurance})</div>`).join('') || '<div class="note">nothing yet</div>';
+  const k = N.gateway; const g = s.gateways.find(x => x.name === selected); if (g) { k.s = g.product.replace(' gateway','').replace('Prisma AIRS (Portkey fork)','Prisma AIRS (Portkey)'); k.t = 'Gateway: ' + g.name; }
+}
+async function refresh() { try { renderState(await (await fetch('/state')).json()); draw(); } catch (e) { $('#gwnote').textContent = 'The console cannot reach its stack: ' + e; } }
+const busy = (v) => document.querySelectorAll('button.act').forEach(x => x.disabled = v);
+async function perform(name, body, append) {
+  body = { ...body, gateway: selected };
+  const key = name === 'tool' && body.server === 'fake-wiki' ? 'toolwiki' : name;
+  const box = document.createElement('div'); box.className = 'result'; box.innerHTML = '<span class="note">running against the real stack…</span>';
+  $('#result').hidden = false; if (!append) $('#result').innerHTML = ''; $('#result').appendChild(box);
+  try {
+    const r = await (await fetch('/do/' + name, { method: 'POST', body: JSON.stringify(body) })).json();
+    active = PATHS[key] ?? []; refused = ['write','direct','forge'].includes(name); draw();
+    box.className = 'result ' + (r.ok ? 'ok' : 'bad');
+    if (r.table) $('#who').innerHTML = '<tr><th>Party</th><th>Holds (from its own record)</th><th>By design never holds</th></tr>' + r.table.map(x => `<tr><td><b>${x[0]}</b></td><td>${x[1]}</td><td>${x[2]}</td></tr>`).join('');
+    box.innerHTML = `<h3>${r.ok ? '✔' : '✖'} ${r.title}</h3>` + (r.facts?.length ? '<dl>' + r.facts.map(f => `<dt>${f[0]}</dt><dd>${String(f[1]).replace(/</g,'&lt;')}</dd>`).join('') + '</dl>' : '');
+    return r.ok;
+  } catch (e) { box.className = 'result bad'; box.textContent = 'The check could not run: ' + e; return false; }
+}
+const STORY = [['signin',{}],['tool',{server:'fake-jira',tool:'whoami'}],['tool',{server:'fake-wiki',tool:'whoami'}],['write',{}],['direct',{}],['forge',{}],['revoke',{}],['who',{}]];
+async function story() {
+  busy(true); $('#result').innerHTML = ''; let pass = 0;
+  for (const [n,b] of STORY) { if (await perform(n, b, true)) pass++; }
+  const sum = document.createElement('div'); sum.className = 'result ' + (pass === STORY.length ? 'ok' : 'bad');
+  sum.innerHTML = `<h3>${pass === STORY.length ? '✔' : '✖'} ${pass} of ${STORY.length} proofs held on <b>${selected}</b></h3>`; $('#result').prepend(sum);
+  busy(false); refresh();
+}
+document.addEventListener('click', async (ev) => {
+  const t = ev.target.closest('.tab[data-g]'); if (t) { if (!t.classList.contains('off')) { selected = t.dataset.g; refresh(); } return; }
+  if (ev.target.closest('#story')) return story();
+  const b = ev.target.closest('button.act'); if (!b) return;
+  busy(true); await perform(b.dataset.do, JSON.parse(b.dataset.b || '{}'), false); busy(false); refresh();
+});
+const q = new URLSearchParams(location.search); if (q.get('gateway')) selected = q.get('gateway');
+draw(); refresh(); setInterval(refresh, 3000); if (q.get('autorun')) setTimeout(story, 500);
+</script></body></html>

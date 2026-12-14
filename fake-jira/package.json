@@ -1,0 +1,21 @@
+{
+  "name": "fake-jira",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Stand-in SaaS for the AIS SAI POC: its own OAuth server plus an MCP server.",
+  "type": "module",
+  "scripts": {
+    "start": "tsx src/server.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "tsx --test src/server.test.ts src/idp.test.ts src/idira-trusted.test.ts"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.26.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "tsx": "^4.7.0",
+    "typescript": "^5.4.4"
+  }
+}

@@ -1,0 +1,422 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI agents acting for people: live demo</title>
+<style>
+  :root { --ink:#16181d; --muted:#454b57; --faint:#7b8190; --line:#d3d7de; --soft:#f5f5f6; --blue:#1f5fbf; --blue-d:#194d9c; --green:#1f8a65; --gold:#c9a227; --purple:#7b64b8; --orange:#d9822b; --red:#c0392b; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; color:var(--ink); background:#fff; -webkit-font-smoothing:antialiased; }
+  header { padding:22px 32px 14px; border-bottom:1px solid var(--line); display:flex; align-items:flex-end; gap:24px; flex-wrap:wrap; }
+  header h1 { margin:0; font-size:22px; letter-spacing:-.01em; }
+  header p { margin:4px 0 0; color:var(--muted); font-size:14px; }
+  .switch { margin-left:auto; display:flex; gap:0; border:1px solid var(--line); border-radius:8px; overflow:hidden; }
+  .switch button { border:0; background:#fff; padding:8px 16px; font:600 13px inherit; color:var(--muted); cursor:pointer; }
+  .switch button.on { background:var(--blue); color:#fff; }
+  main { display:grid; grid-template-columns: 300px 1fr; min-height: calc(100vh - 80px); }
+  nav { border-right:1px solid var(--line); padding:16px 0; background:var(--soft); }
+  nav .s { display:flex; gap:10px; align-items:flex-start; padding:9px 18px; cursor:pointer; font-size:14px; color:var(--muted); }
+  nav .s:hover { background:#eceef2; }
+  nav .s.cur { background:#fff; color:var(--ink); box-shadow: inset 3px 0 0 var(--blue); }
+  nav .n { flex:0 0 22px; height:22px; border-radius:50%; background:#fff; border:1px solid var(--line); display:grid; place-items:center; font:600 11px inherit; }
+  nav .s.ok .n { background:var(--green); border-color:var(--green); color:#fff; }
+  nav .s.bad .n { background:var(--red); border-color:var(--red); color:#fff; }
+  nav .s.run .n { background:var(--gold); border-color:var(--gold); color:#fff; }
+  nav .foot { padding:14px 18px; font-size:12px; color:var(--faint); }
+  nav .foot button { margin-top:8px; }
+  section { padding:24px 36px 60px; max-width: 1180px; }
+  .kicker { font:600 12px inherit; color:var(--blue); letter-spacing:.08em; text-transform:uppercase; }
+  h2 { margin:4px 0 14px; font-size:26px; letter-spacing:-.015em; }
+  .said { font-size:17px; line-height:1.55; margin:0 0 6px; max-width: 860px; }
+  .said li { margin:0 0 8px; }
+  .run { margin:16px 0 22px; display:flex; gap:10px; align-items:center; }
+  button.primary { background:var(--blue); color:#fff; border:0; border-radius:8px; padding:10px 20px; font:600 15px inherit; cursor:pointer; }
+  button.primary:disabled { background:#9db3d8; cursor:default; }
+  button.ghost { background:#fff; border:1px solid var(--line); border-radius:8px; padding:8px 14px; font:13px inherit; color:var(--muted); cursor:pointer; }
+  .status { font-size:14px; color:var(--muted); }
+  .status.ok { color:var(--green); font-weight:600; } .status.bad { color:var(--red); font-weight:600; }
+  /* the map */
+  svg.map { width:100%; height:auto; border:1px solid var(--line); border-radius:12px; background:linear-gradient(180deg,#fafbfd,#fff 60%); margin: 4px 0 18px; }
+  .mapwrap { position:relative; }
+  .replay { position:absolute; right:10px; top:10px; padding:4px 10px; font-size:12px; }
+  .box .under { fill:#fff; }
+  .box .face { transition: opacity .35s; transform-box:fill-box; transform-origin:center; }
+  .box.dim .face { opacity:.34; }
+  .box.hit .face { animation: bump .45s ease-out; }
+  @keyframes bump { 35% { transform:scale(1.045); } }
+  .rip { transform-box:fill-box; transform-origin:center; animation: rip .7s ease-out forwards; }
+  @keyframes rip { from { transform:scale(.25); opacity:.9; } to { transform:scale(1.3); opacity:0; } }
+  .pk.ask rect { fill:var(--orange); }
+  .box .card { fill:#fff; stroke:var(--line); stroke-width:1.5; transition: stroke .3s; }
+  .box.sim .card { stroke-dasharray: 5 4; }
+  .box.lit .card { stroke:var(--c); stroke-width:2.5; }
+  .box.lit { filter: drop-shadow(0 6px 12px color-mix(in srgb, var(--c) 20%, transparent)); }
+  .box .halo { fill:none; stroke:var(--c); stroke-width:9; opacity:0; }
+  .box.busy .halo { animation: halo 1.4s ease-in-out infinite; }
+  @keyframes halo { 50% { opacity:.28; } }
+  .box .ico-bg { fill:var(--t); }
+  .box .ico { fill:none; stroke:var(--c); stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+  .box .ico.solid { fill:var(--c); stroke:none; }
+  .box.lit .ico-bg { animation: pop .5s cubic-bezier(.3,1.6,.5,1) both; transform-box:fill-box; transform-origin:center; }
+  .box text { font:600 13px -apple-system,Segoe UI,sans-serif; fill:var(--muted); }
+  .box .sub { font:400 11px -apple-system,Segoe UI,sans-serif; fill:var(--faint); }
+  .box.lit text { fill:var(--ink); } .box.lit .sub { fill:var(--muted); }
+  .box.you .sub { fill:var(--orange); font-weight:700; }
+  .box.enter { animation: rise .45s cubic-bezier(.2,.8,.2,1) both; }
+  @keyframes rise { from { opacity:0; transform:translateY(10px); } }
+  @keyframes pop { from { transform:scale(.4); } }
+  .edge { stroke:#e3e6ec; stroke-width:2; fill:none; }
+  .edge.lit { stroke:var(--blue); stroke-width:2.5; stroke-dasharray:7 6; animation: dash .9s linear infinite; }
+  @keyframes dash { to { stroke-dashoffset:-13; } }
+  .pk rect { fill:var(--blue); } .pk.ok rect { fill:var(--green); } .pk.bad rect { fill:var(--red); }
+  .pk { filter: drop-shadow(0 2px 4px #0003); }
+  .pk text { font:600 11px -apple-system,Segoe UI,sans-serif; fill:#fff; }
+  .rip { fill:none; stroke:var(--blue); stroke-width:2; } .rip.ok { stroke:var(--green); } .rip.bad { stroke:var(--red); }
+  .badge { animation: pop .45s cubic-bezier(.3,1.6,.5,1) both; transform-box:fill-box; transform-origin:center; }
+  .stopnote { font:700 11px -apple-system,Segoe UI,sans-serif; fill:var(--red); }
+  .legend { font-size:12px; color:var(--faint); margin:-10px 0 18px; }
+  @media (prefers-reduced-motion: reduce) { .pk, .rip { display:none; } .edge.lit, .box.enter, .box .halo, .badge, .box.lit .ico-bg { animation:none !important; } }
+  /* evidence */
+  .ev { border:1px solid var(--line); border-radius:12px; margin:0 0 14px; overflow:hidden; }
+  .ev .h { display:flex; gap:10px; align-items:baseline; padding:10px 14px; background:var(--soft); border-bottom:1px solid var(--line); }
+  .ev .h b { font-size:14px; } .ev .h .from { font-size:12px; color:var(--faint); } .ev .h a { margin-left:auto; font-size:12px; color:var(--blue); }
+  .ev pre { margin:0; padding:12px 14px; font:12.5px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace; white-space:pre-wrap; word-break:break-all; max-height: 360px; overflow:auto; }
+  .ev .check { padding:8px 14px; font-size:13px; border-top:1px solid var(--line); background:#f1faf6; color:var(--green); font-weight:600; }
+  .ev .check.bad { background:#fdf1f0; color:var(--red); }
+  .ev .raw { padding:8px 14px; border-top:1px solid var(--line); font-size:12px; }
+  .ev table { border-collapse:collapse; width:100%; font-size:13.5px; }
+  .ev td, .ev th { text-align:left; padding:8px 14px; border-top:1px solid var(--line); }
+  .ev th { background:#fafbfc; color:var(--muted); font-weight:600; border-top:0; }
+  .note { font-size:13px; color:var(--faint); margin-top:24px; border-top:1px solid var(--line); padding-top:12px; }
+  /* the "what is held where" drawer */
+  #stack { display:none; padding:10px 32px; font-size:14px; border-bottom:1px solid var(--line); }
+  #stack.bad { display:block; background:#fdf1f0; color:var(--red); } #stack.bad b { color:var(--red); }
+  #stack.info { display:block; background:var(--soft); color:var(--muted); font-size:12.5px; padding:6px 32px; }
+  #stack pre { margin:4px 0 0; font:13px/1.45 inherit; white-space:pre-wrap; }
+  #held-tab { position:fixed; right:0; top:50%; transform:translateY(-50%) rotate(-90deg); transform-origin:right bottom; background:var(--ink); color:#fff; border:0; padding:8px 16px; border-radius:8px 8px 0 0; font:600 13px inherit; cursor:pointer; z-index:20; }
+  #held { position:fixed; right:0; top:0; bottom:0; width:520px; max-width:92vw; background:#fff; border-left:1px solid var(--line); box-shadow:-8px 0 30px #0002; transform:translateX(100%); transition:transform .25s; z-index:30; display:flex; flex-direction:column; }
+  #held.open { transform:none; }
+  #held .top { padding:14px 18px; border-bottom:1px solid var(--line); display:flex; gap:10px; align-items:center; }
+  #held .top b { font-size:16px; } #held .top span { font-size:12px; color:var(--faint); }
+  #held .top .x { margin-left:auto; }
+  #held .rows { overflow:auto; padding:6px 18px 18px; flex:1; }
+  .hrow { border:1px solid var(--line); border-radius:10px; margin:12px 0 0; overflow:hidden; }
+  .hrow .hh { padding:8px 12px; background:var(--soft); display:flex; gap:8px; align-items:baseline; }
+  .hrow .hh b { font-size:14px; } .hrow .dot { width:9px; height:9px; border-radius:50%; background:var(--faint); align-self:center; }
+  .hrow .dot.full { background:var(--green); } .hrow .dot.empty { background:#d3d7de; } .hrow .dot.down { background:var(--red); }
+  .hrow .why { padding:6px 12px 0; font-size:12px; color:var(--faint); }
+  .hrow ul { margin:6px 0 10px; padding:0 12px 0 28px; font:12.5px/1.55 ui-monospace,Menlo,monospace; word-break:break-word; }
+  .hrow ul.none { list-style:none; padding-left:12px; color:var(--faint); }
+  .hrow.changed { animation: flash 1.6s; }
+  @keyframes flash { 0% { background:#fff6d6; } 100% { background:#fff; } }
+  #timeline { margin-top:14px; border-top:1px solid var(--line); padding-top:10px; font-size:12.5px; color:var(--muted); }
+  #timeline div { padding:2px 0; } #timeline time { color:var(--faint); margin-right:8px; }
+  @media print { nav, .run, .switch { display:none; } main { display:block; } }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>AI agents acting for people, safely</h1>
+    <p>Live: Maya's AI tool uses GitHub and the company wiki as her, without ever holding her credentials. Every proof is read from the system that holds it.</p>
+  </div>
+  <div class="switch" id="gw">
+    <button data-gw="kong" class="on">Kong</button>
+    <button data-gw="prisma-airs">Prisma AIRS</button>
+  </div>
+</header>
+<button id="held-tab">What's held where</button>
+<aside id="held">
+  <div class="top"><b>What's held where</b><span id="held-at"></span><button class="ghost x" id="held-close">Close</button></div>
+  <div class="rows" id="held-rows"></div>
+</aside>
+<div id="stack"></div>
+<main>
+  <nav id="nav"></nav>
+  <section id="view"></section>
+</main>
+
+<script>
+// Icons: 24x24 line drawings, drawn in the part's own colour (currentColor).
+const I = {
+  person: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/>',
+  bot: '<rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 4v4"/><circle cx="12" cy="3.5" r="1.3" fill="currentColor"/><circle cx="9" cy="14" r="1.4" fill="currentColor"/><circle cx="15" cy="14" r="1.4" fill="currentColor"/><path d="M2 13v3M22 13v3"/>',
+  gate: '<path d="M3 21h18M5 21V10a7 7 0 0 1 14 0v11M9.5 21v-9M14.5 21v-9"/>',
+  swap: '<path d="M4 8h14l-3.5-3.5M20 16H6l3.5 3.5"/>',
+  shield: '<path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/>',
+  idcard: '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2.2"/><path d="M5.6 16.4c.6-1.6 1.9-2.4 3.4-2.4s2.8.8 3.4 2.4M14.5 10h4M14.5 13.5h3"/>',
+  tag: '<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.6" fill="currentColor"/>',
+  vault: '<rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15.5" r="1.7" fill="currentColor"/>',
+  branch: '<circle cx="6" cy="5.5" r="2.3"/><circle cx="6" cy="18.5" r="2.3"/><circle cx="18" cy="8" r="2.3"/><path d="M6 7.8v8.4M18 10.3c0 4.5-6.5 3.2-11.2 6.4"/>',
+  book: '<path d="M12 6.5C10 5 7 4.5 3.5 5v14c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5zM12 6.5v14"/>',
+};
+// The map: who is in the story. Solid = real product or real service; dashed = stand-in for the POC.
+const H = 64;
+const NODES = {
+  maya:     { x: 16,  y: 40,  w: 186, label: 'Maya', sub: 'the person', real: true, c: '#d9822b', t: '#fdf0e2', icon: I.person },
+  tool:     { x: 16,  y: 160, w: 186, label: 'AI tool', sub: 'plays Claude Code', real: false, c: '#7b64b8', t: '#f1edf9', icon: I.bot },
+  swa:      { x: 16,  y: 280, w: 186, label: 'Idira SWA', sub: 'ID card for the tool', real: false, c: '#a07a0c', t: '#faf3dc', icon: I.tag },
+  sai:      { x: 242, y: 40,  w: 204, label: 'Idira SAI', sub: 'agents: sign-in, policy', real: false, c: '#4b5bd6', t: '#eceefd', icon: I.shield },
+  gateway:  { x: 242, y: 160, w: 204, label: 'Gateway', sub: '', real: true, c: '#1f5fbf', t: '#e8f0fc', icon: I.gate },
+  identity: { x: 490, y: 40,  w: 180, label: 'Idira Identity', sub: 'REAL tenant', real: true, c: '#1f8a65', t: '#e4f4ee', icon: I.idcard },
+  broker:   { x: 490, y: 160, w: 180, label: 'SAI Broker', sub: 'asks, never stores', real: false, c: '#4b5bd6', t: '#eceefd', icon: I.swap },
+  github:   { x: 712, y: 40,  w: 212, label: 'GitHub', sub: 'REAL api.github.com', real: true, c: '#24292f', t: '#eef0f2', icon: I.branch },
+  store:    { x: 712, y: 160, w: 212, label: 'Credential Store', sub: 'Token Module (real code)', real: true, c: '#39424e', t: '#eceef1', icon: I.vault },
+  wiki:     { x: 712, y: 280, w: 212, label: 'Company wiki', sub: 'trusts Idira', real: false, c: '#1b8a8f', t: '#e3f4f4', icon: I.book },
+};
+// [a, b, arc?]: arc bends the line over the top row (Maya to GitHub would otherwise run through two boxes).
+const EDGES = [['maya','sai'],['sai','identity'],['tool','gateway'],['tool','swa'],['tool','sai'],['gateway','broker'],['broker','sai'],['broker','store'],['gateway','github'],['gateway','wiki'],['store','github'],['maya','github', -14]];
+
+// flow: what travels, in order. [from, to, label, kind]; [node] alone is a health ping.
+// kind: go (a request, blue), ok (a good answer, green), ask (a next step, orange), no (a refusal passed on, red),
+// deny (the refuser, marked with ✕), blocked (stopped at the door, ✕ on the part that stopped it).
+const STEPS = [
+  { id: 'health', title: 'Everything is running', lit: ['gateway','broker','sai','identity','store','github','wiki','swa'], intro: 'Before the story: each part of the system is asked, directly, whether it is up.' },
+  { id: 'challenge', title: 'The tool knocks, with nothing', lit: ['tool','gateway','sai'], intro: 'Maya asks her AI tool to look at her GitHub work. The tool has no password and no GitHub token.',
+    flow: [['tool','gateway','no ticket'], ['gateway','tool','401: sign in first','deny']] },
+  { id: 'signin', title: 'Maya adds GitHub: one browser trip', lit: ['maya','sai','identity','tool','swa','github','store'], intro: 'Your browser opens. Sign in at the real Idira tenant, approve the tool for GitHub at Idira SAI, and (the first time for this tool) approve the GitHub App. Then back to the tool.', you: true,
+    flow: [['tool','swa','ID card?'], ['swa','tool','the tool\'s ID','ok'], ['maya','sai','sign in'], ['sai','identity','who is this?'], ['identity','sai','Maya','ok'], ['maya','github','approve the app'], ['github','store','kept, for this tool','ok'], ['tool','sai','ticket, please'], ['sai','tool','ticket','ok']] },
+  { id: 'composite', title: 'One token naming Maya AND the tool', lit: ['sai','identity'], intro: 'Idira Identity, the real tenant, signs a token that says who the person is and which AI tool acts for her.',
+    flow: [['sai','identity','Maya + the tool'], ['identity','sai','one token, both names','ok']] },
+  { id: 'connect', title: 'GitHub is already connected', lit: ['tool','gateway','broker','store'], intro: 'The tool\'s first call to GitHub. It was connected during the sign-in, for this person and this tool, so there is nothing to approve. (If it was not, the answer is a connect link instead.)', you: true,
+    flow: [['tool','gateway','ticket'], ['gateway','broker','GitHub token?'], ['broker','gateway','connect first','ask'], ['maya','github','approve the app'], ['github','store','kept, encrypted','ok']] },
+  { id: 'github', title: 'The tool uses GitHub as Maya', lit: ['tool','gateway','broker','sai','store','github'], intro: 'The real GitHub answers. The tool never held a GitHub token; the gateway borrowed one for this call only.',
+    flow: [['tool','gateway','ticket'], ['gateway','broker','for Maya?'], ['broker','sai','allowed?'], ['sai','broker','yes','ok'], ['broker','store','GitHub token'], ['store','broker','lent','ok'], ['broker','gateway','for one call','ok'], ['gateway','github','as Maya'], ['github','gateway','her repos','ok'], ['gateway','tool','the answer','ok']] },
+  { id: 'wiki', title: 'An app that sees the tool, too', lit: ['tool','gateway','broker','store','wiki'], intro: 'The company wiki trusts Idira, so it is told both: Maya, and which AI tool acted for her. (One more approval, once.)', you: true,
+    flow: [['tool','gateway','ticket'], ['gateway','broker','for the wiki?'], ['broker','store','wiki token'], ['store','broker','Maya + the tool','ok'], ['broker','gateway','for one call','ok'], ['gateway','wiki','Maya + the tool'], ['wiki','gateway','sees both','ok']] },
+  { id: 'policy', title: 'Policy says no', lit: ['tool','gateway','broker','sai'], intro: 'The tool tries to change something. Maya\'s policy allows reading only.',
+    flow: [['tool','gateway','change it'], ['gateway','broker','for Maya?'], ['broker','sai','may it write?'], ['sai','broker','read only','deny'], ['broker','gateway','refused','no'], ['gateway','tool','403 refused','no']] },
+  { id: 'attacks', title: 'Try to break it', lit: ['tool','gateway','broker','github'], intro: 'Steal the tool\'s ticket, invent one, or pretend to be a gateway.',
+    flow: [['tool','gateway','stolen ticket','blocked'], ['tool','gateway','made-up ticket','blocked'], ['gateway','broker','fake gateway','blocked']] },
+  { id: 'revoke', title: 'Take the access away', lit: ['maya','sai','gateway','broker','tool'], intro: 'Maya removes the tool\'s access at Idira SAI. The next call fails.',
+    flow: [['maya','sai','remove access'], ['tool','gateway','ticket'], ['gateway','broker','for Maya?'], ['broker','sai','allowed?'], ['sai','broker','revoked','deny'], ['gateway','tool','refused','no']] },
+];
+STEPS[0].flow = STEPS[0].lit.map((n) => [n]);
+
+let gw = 'kong', cur = 0, full = false;
+const result = {};
+const ADAPTER = { kong: 'Kong OSS: a 171-line Lua plugin', 'prisma-airs': 'Prisma AIRS: a 249-line TypeScript middleware' };
+
+const NS = 'http://www.w3.org/2000/svg';
+const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const wait = (ms) => new Promise((res) => setTimeout(res, ms));
+const pairKey = (a, b) => [a, b].sort().join('|');
+const edgeOf = (a, b) => EDGES.find(([p, q]) => pairKey(p, q) === pairKey(a, b));
+function mk(tag, attrs, parent) { const e = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v); if (parent) parent.appendChild(e); return e; }
+
+/** The way from a to b, as t (0..1) -> point, from one box's border to the other's (or over the top, for an arc). */
+function route(a, b) {
+  const A = NODES[a], B = NODES[b], arc = edgeOf(a, b)?.[2];
+  if (arc !== undefined) {
+    const p = { x: A.x + A.w / 2, y: A.y }, q = { x: B.x + B.w / 2, y: B.y }, c = { x: (p.x + q.x) / 2, y: arc };
+    return (t) => ({ x: (1 - t) ** 2 * p.x + 2 * (1 - t) * t * c.x + t * t * q.x, y: (1 - t) ** 2 * p.y + 2 * (1 - t) * t * c.y + t * t * q.y });
+  }
+  const p = { x: A.x + A.w / 2, y: A.y + H / 2 }, q = { x: B.x + B.w / 2, y: B.y + H / 2 }, dx = q.x - p.x, dy = q.y - p.y;
+  const out = (N) => Math.min(dx ? N.w / 2 / Math.abs(dx) : Infinity, dy ? H / 2 / Math.abs(dy) : Infinity);
+  const t0 = out(A), t1 = 1 - out(B);
+  return (t) => { const u = t0 + (t1 - t0) * t; return { x: p.x + dx * u, y: p.y + dy * u }; };
+}
+
+let lastKey = '';
+function map(step, state) {
+  const key = `${gw}:${cur}`, enter = key !== lastKey; lastKey = key;
+  const lit = new Set(step.lit ?? []);
+  const on = new Set((step.flow ?? []).filter((f) => f[1]).map(([a, b]) => pairKey(a, b)));
+  const edges = EDGES.map(([a, b, arc]) => {
+    const cls = `edge ${on.has(pairKey(a, b)) ? 'lit' : ''}`;
+    if (arc !== undefined) { const f = route(a, b), p = f(0), q = f(1); return `<path class="${cls}" d="M${p.x} ${p.y} Q${(p.x + q.x) / 2} ${arc} ${q.x} ${q.y}"/>`; }
+    const f = route(a, b), p = f(0), q = f(1);
+    return `<line class="${cls}" x1="${p.x}" y1="${p.y}" x2="${q.x}" y2="${q.y}"/>`;
+  }).join('');
+  const boxes = Object.entries(NODES).map(([id, n], i) => {
+    const you = state === 'run' && step.you && id === 'maya';
+    const sub = you ? 'your turn now' : id === 'gateway' ? (gw === 'kong' ? 'Kong (real)' : 'Prisma AIRS (real)') : n.sub;
+    const cls = ['box', n.real ? 'real' : 'sim', lit.has(id) ? 'lit' : 'dim', you ? 'you busy' : '', enter ? 'enter' : ''].join(' ');
+    return `<g class="${cls}" data-n="${id}" style="--c:${n.c};--t:${n.t};color:${n.c};animation-delay:${i * 45}ms">
+      <rect class="halo" x="${n.x - 4}" y="${n.y - 4}" width="${n.w + 8}" height="${H + 8}" rx="14"/>
+      <rect class="under" x="${n.x}" y="${n.y}" width="${n.w}" height="${H}" rx="10"/>
+      <g class="face"><rect class="card" x="${n.x}" y="${n.y}" width="${n.w}" height="${H}" rx="10"/>
+        <rect class="ico-bg" x="${n.x + 12}" y="${n.y + 14}" width="36" height="36" rx="9"/>
+        <g class="ico" transform="translate(${n.x + 18} ${n.y + 20})">${n.icon}</g>
+        <text x="${n.x + 58}" y="${n.y + 28}">${n.label}</text><text class="sub" x="${n.x + 58}" y="${n.y + 46}">${sub}</text></g></g>`;
+  }).join('');
+  return `<div class="mapwrap"><svg class="map" viewBox="0 0 940 360">${edges}${boxes}<g id="fx"></g></svg><button class="ghost replay" id="replay" title="Play this step's journey again">↻ Replay</button></div>
+    <div class="legend">Each moving tag is something passing between two parts, in order. <span style="color:var(--green)">Green</span>: a good answer. <span style="color:var(--red)">Red ✕</span>: refused there. Solid border: a real product or the real tenant; dashed: stand-in built for this proof of concept.</div>`;
+}
+
+// ---- the journey: tags travel the step's route, parts pulse as they are reached, badges say who did their part ---------------
+let anim = { alive: false };
+function hit(el) { if (!el) return; el.classList.remove('hit'); void el.getBoundingClientRect(); el.classList.add('hit'); }
+function badge(fx, n, kind) {
+  if (fx.querySelector(`[data-badge="${n}"]`)) return;
+  const N = NODES[n], g = mk('g', { 'data-badge': n, transform: `translate(${N.x + N.w - 4} ${N.y + 4})` }, fx), inner = mk('g', { class: 'badge' }, g);
+  mk('circle', { r: 10, fill: kind === 'ok' ? 'var(--green)' : 'var(--red)', stroke: '#fff', 'stroke-width': 2 }, inner);
+  mk('path', { d: kind === 'ok' ? 'M-4.5 0.5l3 3 6-6.5' : 'M-3.6-3.6l7.2 7.2M3.6-3.6l-7.2 7.2', stroke: '#fff', 'stroke-width': 2.4, fill: 'none', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, inner);
+}
+async function hop(svg, fx, [a, b, label, kind = 'go'], me) {
+  const box = (n) => svg.querySelector(`[data-n="${n}"]`);
+  if (!b) { hit(box(a)); await wait(RM ? 0 : 130); return; }
+  const tone = { ok: 'ok', deny: 'bad', no: 'bad', ask: 'ask', go: '', blocked: '' }[kind];
+  if (kind === 'deny') badge(fx, a, 'bad');
+  if (RM) { if (kind === 'blocked') badge(fx, b, 'bad'); return; }
+  const f = route(a, b), end = kind === 'blocked' ? 0.62 : 1, dur = 560 + 380 * end;
+  const g = mk('g', { class: `pk ${tone}` }, fx), w = label.length * 6.3 + 20;
+  mk('rect', { x: -w / 2, y: -10.5, width: w, height: 21, rx: 10.5 }, g);
+  mk('text', { x: 0, y: 4, 'text-anchor': 'middle' }, g).textContent = label;
+  hit(box(a));
+  await new Promise((res) => {
+    const t0 = performance.now();
+    const tick = (now) => {
+      if (!me.alive) return res();
+      const k = Math.min(1, (now - t0) / dur), e = k < 0.5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2, pt = f(e * end);
+      g.setAttribute('transform', `translate(${pt.x} ${pt.y})`);
+      if (k < 1) requestAnimationFrame(tick); else res(pt);
+    };
+    requestAnimationFrame(tick);
+  }).then((pt) => {
+    if (!pt) return;
+    if (kind === 'blocked') { g.setAttribute('class', 'pk bad'); badge(fx, b, 'bad'); }
+    else hit(box(b));
+    mk('circle', { class: `rip ${kind === 'blocked' ? 'bad' : tone}`, cx: pt.x, cy: pt.y, r: 22 }, fx);
+  });
+  await wait(kind === 'blocked' ? 420 : 160);
+  g.style.transition = 'opacity .35s'; g.style.opacity = '0'; setTimeout(() => g.remove(), 400);
+}
+/** preview: the journey once, before the step runs. run: loop while waiting. done: the journey once, then the badges. */
+function startAnim(step, r) {
+  anim.alive = false; const me = anim = { alive: true };
+  const svg = document.querySelector('svg.map'); if (!svg) return;
+  const fx = svg.querySelector('#fx'), mode = r === 'run' ? 'run' : r ? 'done' : 'preview';
+  if (mode === 'done' && !r.ok) return; // a failed step: no journey to show; the evidence says what went wrong
+  (async () => {
+    do {
+      fx.replaceChildren();
+      for (const f of step.flow ?? []) { if (!me.alive) return; await hop(svg, fx, f, me); }
+      if (mode === 'run') await wait(1100);
+    } while (mode === 'run' && me.alive);
+    if (!me.alive) return;
+    // Badges: everyone who gave a good answer did their part (for the health check, everyone who answered).
+    const good = [...new Set((step.flow ?? []).filter((f) => !f[1] || f[3] === 'ok').map((f) => f[0]))];
+    for (const n of good) { if (!me.alive) return; badge(fx, n, 'ok'); await wait(RM ? 0 : 90); }
+    if (mode === 'preview') { await wait(1600); if (me.alive) fx.querySelectorAll('[data-badge]').forEach((b) => { b.style.transition = 'opacity .5s'; b.style.opacity = '0'; }); }
+  })();
+}
+
+const esc = (s) => String(s ?? '').replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+function evidence(e) {
+  const link = e.link ? `<a href="${esc(e.link)}" target="_blank">open the raw record ↗</a>` : '';
+  const body = e.table ? `<table>${e.table.map((r, i) => `<tr>${r.map((c) => i === 0 ? `<th>${esc(c)}</th>` : `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</table>` : `<pre>${esc(e.body)}</pre>`;
+  const check = e.check ? `<div class="check ${/✘/.test(e.check) ? 'bad' : ''}">${esc(e.check)}</div>` : '';
+  const raw = e.raw ? `<div class="raw"><b>The full token</b> (short-lived, dev tenant; paste into any JWT viewer):<pre>${esc(e.raw)}</pre></div>` : '';
+  return `<div class="ev"><div class="h"><b>${esc(e.title)}</b><span class="from">from: ${esc(e.from)}</span>${link}</div>${body}${check}${raw}</div>`;
+}
+
+function nav() {
+  document.getElementById('nav').innerHTML = STEPS.map((s, i) => {
+    const r = result[`${gw}:${s.id}`];
+    return `<div class="s ${i === cur ? 'cur' : ''} ${r === 'run' ? 'run' : r ? (r.ok ? 'ok' : 'bad') : ''}" data-i="${i}"><span class="n">${i + 1}</span><span>${s.title}</span></div>`;
+  }).join('') + `<div class="foot">Gateway: <b>${ADAPTER[gw]}</b>. The rest is the same for every gateway.<br><button class="ghost" id="reset">Start over</button></div>`;
+  document.querySelectorAll('nav .s').forEach((el) => el.onclick = () => { cur = Number(el.dataset.i); render(); });
+  document.getElementById('reset').onclick = cleanStart;
+}
+
+function render() {
+  nav();
+  const s = STEPS[cur]; const r = result[`${gw}:${s.id}`];
+  const done = r && r !== 'run';
+  document.getElementById('view').innerHTML = `
+    <div class="kicker">Step ${cur + 1} of ${STEPS.length} · through ${gw === 'kong' ? 'Kong' : 'Prisma AIRS'}</div>
+    <h2>${s.title}</h2>
+    ${map(s, r)}
+    <ul class="said">${(done ? r.said : [s.intro]).map((t) => `<li>${esc(t)}</li>`).join('')}</ul>
+    <div class="run">
+      <button class="primary" id="go" ${r === 'run' ? 'disabled' : ''}>${r === 'run' ? (s.you ? 'Waiting for you in the browser…' : 'Running…') : done ? 'Run again' : 'Run this step'}</button>
+      ${done && cur < STEPS.length - 1 ? '<button class="ghost" id="next">Next step →</button>' : ''}
+      ${s.id === 'composite' ? `<label class="status"><input type="checkbox" id="full" ${full ? 'checked' : ''}> show the full tokens</label>` : ''}
+      <span class="status ${done ? (r.ok ? 'ok' : 'bad') : ''}">${done ? (r.ok ? '✔ held' : '✘ did not hold') : ''}</span>
+    </div>
+    ${done ? r.evidence.map(evidence).join('') : ''}
+    <div class="note">Every box above with evidence came from the system named on it, at the moment you pressed the button. Links open that system's own record.</div>`;
+  document.getElementById('go').onclick = () => go(s);
+  document.getElementById('replay').onclick = () => startAnim(s, r);
+  startAnim(s, r);
+  const n = document.getElementById('next'); if (n) n.onclick = () => { cur++; render(); };
+  const f = document.getElementById('full'); if (f) f.onchange = () => { full = f.checked; go(s); };
+}
+
+async function cleanStart() {
+  if (!confirm('Sign out of everything and start from scratch?\n\nThis forgets the sign-ins and approvals, deletes the GitHub connection and revokes it at GitHub.')) return;
+  anim.alive = false;
+  document.getElementById('view').innerHTML = '<div class="kicker">Starting over</div><h2>Forgetting everything…</h2>';
+  let r;
+  try { r = await (await fetch('/reset', { method: 'POST' })).json(); } catch (e) { r = { ok: false, did: [{ what: 'The demo server', ok: false, detail: String(e) }], byHand: [] }; }
+  for (const k of Object.keys(result)) delete result[k];
+  cur = 0; nav();
+  document.getElementById('view').innerHTML = `
+    <div class="kicker">Clean start</div><h2>${r.ok ? 'Everything the POC keeps is forgotten' : 'Some of it could not be cleared'}</h2>
+    ${r.did.map((d) => `<div class="ev"><div class="h"><b>${esc(d.what)}</b><span class="from">${d.ok ? '✔' : '✘'}</span></div><pre>${esc(d.detail)}</pre></div>`).join('')}
+    <h2 style="font-size:20px;margin-top:26px">Two things only you can clear</h2>
+    <p class="said" style="font-size:15px">They live in your browser and your accounts, not in the POC. Do these before the next run so it starts from scratch:</p>
+    ${(r.byHand ?? []).map((b) => `<div class="ev"><div class="h"><b>${esc(b.what)}</b><a href="${esc(b.link)}" target="_blank">${esc(b.button)} ↗</a></div><pre>${esc(b.why)}</pre></div>`).join('')}
+    <div class="run"><button class="primary" id="begin">Begin from step 1</button></div>`;
+  document.getElementById('begin').onclick = () => { cur = 0; render(); };
+}
+
+async function go(s) {
+  result[`${gw}:${s.id}`] = 'run'; render();
+  let status = 0, text = '';
+  try {
+    const res = await fetch(`/step/${s.id}?gateway=${gw}${full ? '&full=1' : ''}`, { method: 'POST' });
+    status = res.status; text = await res.text();
+    result[`${gw}:${s.id}`] = JSON.parse(text);
+  } catch (e) {
+    const why = status === 0 ? 'The demo server is not running, or it stopped while this step ran. Restart it: node demo/server.mjs'
+      : !text ? 'The demo server answered with nothing. It is probably older than the page: restart it (node demo/server.mjs).'
+      : 'The demo server answered something that is not a result.';
+    result[`${gw}:${s.id}`] = { ok: false, said: [why], evidence: [{ title: 'What came back', from: 'the page', body: `HTTP ${status || '(no answer)'}\n${text.slice(0, 800) || String(e)}` }] };
+  }
+  render();
+}
+
+// ---- "what is held where": a live view that watches every place the POC keeps something ------------------------------------
+let heldPrev = {}; const timeline = []; let heldTimer;
+const dotOf = (r) => (r.up === false ? 'down' : r.items.length && !r.items.some((i) => /^EMPTY|not listable/.test(i)) ? 'full' : 'empty');
+async function refreshHeld() {
+  let d; try { d = await (await fetch(`/inspect?gateway=${gw}`)).json(); } catch { return; }
+  document.getElementById('held-at').textContent = `as of ${new Date(d.at).toLocaleTimeString()}`;
+  const now = new Date().toLocaleTimeString();
+  const stamp = (r) => r.items.filter((i) => !/ago|left|expired|s,|changed/.test(i)).join('|') + '#' + r.items.length;
+  for (const r of d.rows) {
+    const key = r.place, was = heldPrev[key], is = dotOf(r);
+    if (was !== undefined && was !== is) timeline.unshift(`<div><time>${now}</time><b>${esc(r.place)}</b>: ${was === 'full' ? 'held something' : 'was empty'} → ${is === 'full' ? 'now holds something' : is === 'empty' ? 'now EMPTY' : 'not answering'}</div>`);
+    heldPrev[key] = is;
+  }
+  document.getElementById('held-rows').innerHTML = d.rows.map((r) => `<div class="hrow"><div class="hh"><span class="dot ${dotOf(r)}"></span><b>${esc(r.place)}</b></div><div class="why">${esc(r.holds)}</div>${r.items.length ? `<ul>${r.items.map((i) => `<li>${esc(i)}</li>`).join('')}</ul>` : '<ul class="none"><li>nothing held</li></ul>'}</div>`).join('') + `<div id="timeline"><b>What changed while you watched</b>${timeline.slice(0, 14).join('') || '<div>(nothing yet)</div>'}</div>`;
+}
+function heldOpen(open) { document.getElementById('held').classList.toggle('open', open); clearInterval(heldTimer); if (open) { refreshHeld(); heldTimer = setInterval(refreshHeld, 2500); } }
+document.getElementById('held-tab').onclick = () => heldOpen(!document.getElementById('held').classList.contains('open'));
+document.getElementById('held-close').onclick = () => heldOpen(false);
+// Keep watching in the background (also while closed) so the timeline records the clearing and the refilling.
+setInterval(() => { if (!document.getElementById('held').classList.contains('open')) refreshHeld(); }, 5000);
+refreshHeld();
+
+document.querySelectorAll('#gw button').forEach((b) => b.onclick = () => { gw = b.dataset.gw; document.querySelectorAll('#gw button').forEach((x) => x.classList.toggle('on', x === b)); render(); });
+// The stack check: is the demo running against the stack it needs? Shown above everything, refreshed every few seconds.
+async function checkStack() {
+  const el = document.getElementById('stack');
+  let d; try { d = await (await fetch('/stack')).json(); } catch { el.className = 'bad'; el.innerHTML = '<b>The demo server is not answering.</b> Start it: node demo/server.mjs'; return; }
+  const problems = [...(d.problems ?? []), ...(d.demoServer?.stale ? ['The demo server is older than its own code. Restart it: node demo/server.mjs'] : [])];
+  if (problems.length) { el.className = 'bad'; el.innerHTML = `<b>Not ready to demo.</b><pre>${problems.map(esc).join('\n')}</pre>`; return; }
+  el.className = 'info';
+  el.textContent = `Stack: Idira Identity = ${d.identityKind} · GitHub = ${d.github} · browser = ${d.browser}`;
+  // The map's two boxes say what is really behind them (a stand-in Identity or a stand-in GitHub are not "REAL").
+  const idSub = d.identityKind === 'simulated' ? 'stand-in tenant' : 'REAL tenant';
+  const ghSub = /^stand-in/.test(d.github ?? '') ? 'stand-in GitHub' : 'REAL api.github.com';
+  if (NODES.identity.sub !== idSub || NODES.github.sub !== ghSub) { NODES.identity.sub = idSub; NODES.github.sub = ghSub; NODES.identity.real = d.identityKind !== 'simulated'; NODES.github.real = !/^stand-in/.test(d.github ?? ''); render(); }
+}
+checkStack(); setInterval(checkStack, 5000);
+render();
+</script>
+</body>
+</html>

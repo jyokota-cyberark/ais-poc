@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 940 715" width="940" height="715" font-family="-apple-system, 'Helvetica Neue', Arial, sans-serif">
+<style>
+  .cold{stroke:#cfd5dc;stroke-width:2;fill:none} .hot{stroke:#1f5fbf;stroke-width:2.6;fill:none}
+  .lab{font-size:14.5px;font-weight:700;fill:#1c2430} .sub{font-size:11.5px;fill:#5b6573}
+  .num{font-size:12px;font-weight:700;fill:#fff;text-anchor:middle} .step{font-size:14px;fill:#1c2430}
+  .title{font-size:22px;font-weight:700;fill:#1c2430} .kick{font-size:12px;letter-spacing:.09em;fill:#1f5fbf;font-weight:600}
+  .small{font-size:12.5px;fill:#5b6573} .band{font-size:13.5px;fill:#1c2430}
+</style>
+<rect width="940" height="715" fill="#fff"/>
+<text class="kick" x="16" y="24">AIS PROOF OF CONCEPT</text>
+<text class="title" x="16" y="52">An AI tool uses GitHub as Maya, without ever holding her GitHub token</text>
+<g transform="translate(0 74)"><line class="cold" x1="202" y1="72" x2="242" y2="72"/><line class="cold" x1="446" y1="72" x2="490" y2="72"/><line class="cold" x1="109" y1="224" x2="109" y2="280"/><line class="cold" x1="171.66666666666666" y1="160" x2="281.33333333333337" y2="104"/><line class="hot" x1="517.0666666666667" y1="160" x2="406.9333333333333" y2="104"/><line class="cold" x1="446" y1="217.8227848101266" x2="712" y2="285.16455696202536"/><path class="cold" d="M109 40 Q463.5 -14 818 40"/><line class="hot" x1="202" y1="192" x2="242" y2="192"/><line class="hot" x1="446" y1="192" x2="490" y2="192"/><line class="hot" x1="670" y1="192" x2="712" y2="192"/><line class="hot" x1="446" y1="166.1772151898734" x2="712" y2="98.83544303797467"/><line class="cold" x1="818" y1="160" x2="818" y2="104"/><g transform="translate(462 132)"><circle r="11" fill="#1f5fbf" stroke="#fff" stroke-width="2.5"/><text class="num" y="4.5">3</text></g><g transform="translate(222 192)"><circle r="11" fill="#1f5fbf" stroke="#fff" stroke-width="2.5"/><text class="num" y="4.5">1</text></g><g transform="translate(468 192)"><circle r="11" fill="#1f5fbf" stroke="#fff" stroke-width="2.5"/><text class="num" y="4.5">2</text></g><g transform="translate(691 192)"><circle r="11" fill="#1f5fbf" stroke="#fff" stroke-width="2.5"/><text class="num" y="4.5">4</text></g><g transform="translate(610.92 124.42531645569619)"><circle r="11" fill="#1f5fbf" stroke="#fff" stroke-width="2.5"/><text class="num" y="4.5">5</text></g>
+  <g style="color:#d9822b">
+    <rect x="16" y="40" width="186" height="64" rx="10" fill="#fff" stroke="#d9822b" stroke-width="2.4" />
+    <rect x="28" y="54" width="36" height="36" rx="9" fill="#fdf0e2"/>
+    <g transform="translate(34 60)" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></g>
+    <text class="lab" x="74" y="68">Maya</text><text class="sub" x="74" y="86">the person</text>
+  </g>
+  <g style="color:#7b64b8">
+    <rect x="16" y="160" width="186" height="64" rx="10" fill="#fff" stroke="#7b64b8" stroke-width="2" stroke-dasharray="5 4"/>
+    <rect x="28" y="174" width="36" height="36" rx="9" fill="#f1edf9"/>
+    <g transform="translate(34 180)" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 4v4"/><circle cx="12" cy="3.5" r="1.3" fill="currentColor"/><circle cx="9" cy="14" r="1.4" fill="currentColor"/><circle cx="15" cy="14" r="1.4" fill="currentColor"/><path d="M2 13v3M22 13v3"/></g>
+    <text class="lab" x="74" y="188">AI tool</text><text class="sub" x="74" y="206">plays Claude Code</text>
+  </g>
+  <g style="color:#a07a0c">
+    <rect x="16" y="280" width="186" height="64" rx="10" fill="#fff" stroke="#a07a0c" stroke-width="2" stroke-dasharray="5 4"/>
+    <rect x="28" y="294" width="36" height="36" rx="9" fill="#faf3dc"/>
+    <g transform="translate(34 300)" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.6" fill="currentColor"/></g>
+    <text class="lab" x="74" y="308">Idira SWA</text><text class="sub" x="74" y="326">ID card for the tool</text>
+  </g>
+  <g style="color:#4b5bd6">
+    <rect x="242" y="40" width="204" height="64" rx="10" fill="#fff" stroke="#4b5bd6" stroke-width="2" stroke-dasharray="5 4"/>
+    <rect x="254" y="54" width="36" height="36" rx="9" fill="#eceefd"/>
+    <g transform="translate(260 60)" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></g>
+    <text class="lab" x="300" y="68">Idira SAI</text><text class="sub" x="300" y="86">agents: sign-in, policy</text>
+  </g>
+  <g style="color:#1f5fbf">
+    <rect x="242" y="160" width="204" height="64" rx="10" fill="#fff" stroke="#1f5fbf" stroke-width="2.4" />
+    <rect x="254" y="174" width="36" height="36" rx="9" fill="#e8f0fc"/>
+    <g transform="translate(260 180)" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 21V10a7 7 0 0 1 14 0v11M9.5 21v-9M14.5 21v-9"/></g>
+    <text class="lab" x="300" y="188">Gateway</text><text class="sub" x="300" y="206">Prisma AIRS  or  Kong</text>
+  </g>
+  <g style="color:#1f8a65">
+    <rect x="490" y="40" width="180" height="64" rx="10" fill="#fff" stroke="#1f8a65" stroke-width="2.4" />
+    <rect x="502" y="54" width="36" height="36" rx="9" fill="#e4f4ee"/>
+    <g transform="translate(508 60)" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2.2"/><path d="M5.6 16.4c.6-1.6 1.9-2.4 3.4-2.4s2.8.8 3.4 2.4M14.5 10h4M14.5 13.5h3"/></g>
+    <text class="lab" x="548" y="68">Idira Identity</text><text class="sub" x="548" y="86">REAL tenant</text>
+  </g>
+  <g style="color:#4b5bd6">
+    <rect x="490" y="160" width="180" height="64" rx="10" fill="#fff" stroke="#4b5bd6" stroke-width="2" stroke-dasharray="5 4"/>
+    <rect x="502" y="174" width="36" height="36" rx="9" fill="#eceefd"/>
+    <g transform="translate(508 180)" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h14l-3.5-3.5M20 16H6l3.5 3.5"/></g>
+    <text class="lab" x="548" y="188">SAI Broker</text><text class="sub" x="548" y="206">asks, never stores</text>
+  </g>
+  <g style="color:#24292f">
+    <rect x="712" y="40" width="212" height="64" rx="10" fill="#fff" stroke="#24292f" stroke-width="2.4" />
+    <rect x="724" y="54" width="36" height="36" rx="9" fill="#eef0f2"/>
+    <g transform="translate(730 60)" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="5.5" r="2.3"/><circle cx="6" cy="18.5" r="2.3"/><circle cx="18" cy="8" r="2.3"/><path d="M6 7.8v8.4M18 10.3c0 4.5-6.5 3.2-11.2 6.4"/></g>
+    <text class="lab" x="770" y="68">GitHub</text><text class="sub" x="770" y="86">REAL api.github.com</text>
+  </g>
+  <g style="color:#39424e">
+    <rect x="712" y="160" width="212" height="64" rx="10" fill="#fff" stroke="#39424e" stroke-width="2.4" />
+    <rect x="724" y="174" width="36" height="36" rx="9" fill="#eceef1"/>
+    <g transform="translate(730 180)" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15.5" r="1.7" fill="currentColor"/></g>
+    <text class="lab" x="770" y="188">Credential Store</text><text class="sub" x="770" y="206">Token Module (real code)</text>
+  </g>
+  <g style="color:#1b8a8f">
+    <rect x="712" y="280" width="212" height="64" rx="10" fill="#fff" stroke="#1b8a8f" stroke-width="2" stroke-dasharray="5 4"/>
+    <rect x="724" y="294" width="36" height="36" rx="9" fill="#e3f4f4"/>
+    <g transform="translate(730 300)" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6.5C10 5 7 4.5 3.5 5v14c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5zM12 6.5v14"/></g>
+    <text class="lab" x="770" y="308">Company wiki</text><text class="sub" x="770" y="326">trusts Idira</text>
+  </g></g>
+<g transform="translate(24 462)"><circle cx="0" cy="-4" r="10" fill="#1f5fbf"/><text class="num" y="0.5">1</text><text class="step" x="20" y="0">The AI tool calls the gateway with a ticket. It holds no GitHub password or token.</text></g><g transform="translate(24 489)"><circle cx="0" cy="-4" r="10" fill="#1f5fbf"/><text class="num" y="0.5">2</text><text class="step" x="20" y="0">The gateway asks the SAI Broker: may this tool act for Maya?</text></g><g transform="translate(24 516)"><circle cx="0" cy="-4" r="10" fill="#1f5fbf"/><text class="num" y="0.5">3</text><text class="step" x="20" y="0">The Broker checks policy at Idira SAI.</text></g><g transform="translate(24 543)"><circle cx="0" cy="-4" r="10" fill="#1f5fbf"/><text class="num" y="0.5">4</text><text class="step" x="20" y="0">The Broker gets Maya’s GitHub token from the Credential Store, lent for this one call.</text></g><g transform="translate(24 570)"><circle cx="0" cy="-4" r="10" fill="#1f5fbf"/><text class="num" y="0.5">5</text><text class="step" x="20" y="0">The gateway calls GitHub as Maya and returns the answer. The tool never sees the token.</text></g>
+<rect x="16" y="611" width="908" height="86" rx="10" fill="#e8f0fc"/>
+<text class="band" x="32" y="638"><tspan font-weight="700">Gateway-agnostic by design.</tspan> Only the gateway box changes: a small adapter for each gateway (a Lua plugin for Kong,</text>
+<text class="band" x="32" y="658">TypeScript middleware for Prisma AIRS). Sign-in, policy and token minting are shared. Whether another gateway fits depends on its plug-in model.</text>
+<text class="small" x="32" y="683">Solid border: real product, real code or real tenant.  Dashed: stand-in built for this proof of concept.  The demo video runs on Kong.</text>
+</svg>

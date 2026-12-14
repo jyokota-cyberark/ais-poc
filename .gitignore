@@ -1,0 +1,26 @@
+node_modules/
+bin/
+obj/
+certs/
+*.log
+.env.local
+.env.rehearsal
+.DS_Store
+*.credential-store
+
+# Generated configs: some embed the local gateway private key
+**/.generated/
+
+# Token Module runtime state: encrypted with the key in YOUR .env.local, so useless to anyone else. Created on first start.
+data/vault*.json
+
+# Recordings live on the shared drive, not in git (the 100 MB push limit, and clones stay small)
+docs/*.mov
+docs/*.mp4
+docs/*.srt
+
+# Old revision-10 key and database dump: never commit these
+.albus-subject-key.pem
+data/*.sql
+data/*
+!data/.gitkeep

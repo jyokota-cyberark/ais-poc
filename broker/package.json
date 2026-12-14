@@ -1,0 +1,17 @@
+{
+  "name": "sai-broker",
+  "private": true,
+  "version": "0.1.0",
+  "description": "SIMULATED SAI Broker: the one endpoint every gateway adapter calls (ais-002, docs/broker-contract.md).",
+  "type": "module",
+  "scripts": {
+    "start": "tsx src/server.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "tsx --test src/broker.test.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "tsx": "^4.7.0",
+    "typescript": "^5.4.4"
+  }
+}

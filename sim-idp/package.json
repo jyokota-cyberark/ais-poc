@@ -1,0 +1,20 @@
+{
+  "name": "sim-idira",
+  "private": true,
+  "version": "0.1.0",
+  "description": "SIMULATED Idira products (Identity, SAI, SWA) and Okta, as thin services, for rehearsing the AIS POC without a real tenant.",
+  "type": "module",
+  "scripts": {
+    "start:identity": "tsx src/identity.ts",
+    "start:sai": "tsx src/sai.ts",
+    "start:swa": "tsx src/swa.ts",
+    "start:okta": "tsx src/okta.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "tsx --test src/okta.test.ts src/services.test.ts src/tenants.test.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "tsx": "^4.7.0",
+    "typescript": "^5.4.4"
+  }
+}
